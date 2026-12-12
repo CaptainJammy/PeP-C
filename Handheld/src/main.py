@@ -1,63 +1,48 @@
 import sys
-import time
 import logging
+import threading
 
-from app import initialize
-from network.client import connect_to_server, send_request
-
-host_target = "192.168.1.201"
-host_port = 8765
+from src.app import initialize
+from src.ui import run_ui
+from src.network import worker
 
 
 def main():
-    socket_client = None
+    network_thread = None
 
     try:
-        initialize()
+        config = initialize()
 
-        while True:
-            if socket_client is None:
-                connection_status = "DISCONNECTED"
-                logging.info("Connection status: %s", connection_status)
-                logging.info("Attempting to connect to PC...")
+        host = config["pc"]["host"]
+        port = config["pc"]["port"]
 
-                try:
-                    socket_client = connect_to_server(host_target, host_port)
-                    connection_status = "CONNECTED"
-                    logging.info("Connection status: %s", connection_status)
-                except OSError as e:
-                    logging.warning("Unable to connect to PC: %s", e)
-                    time.sleep(5)
-                    continue
+        network_thread = threading.Thread(
+            target = worker.network_worker,
+            args = (host, port),
+            daemon = True
+        )
 
-            try:
-                response = send_request(socket_client, "ping", timeout=5)
+        network_thread.start()
 
-                if response.get("type") != "pong":
-                    raise ConnectionError("Unexpected ping response")
+        logging.info("Network worker started")
 
-                logging.info("PC connection healthy")
-
-            except (OSError, ValueError, ConnectionError) as e:
-                logging.warning("PC connection lost: %s", e)
-                socket_client.close()
-                socket_client = None
-                time.sleep(5)
-                continue
-
-            time.sleep(2)
+        run_ui()
 
     except KeyboardInterrupt:
-        logging.info("Application shutting down.")
-        
+        logging.info("Application shutting down")
+
     except Exception:
         logging.exception("Application encountered an unexpected error.")
         return 1
 
     finally:
-        if socket_client is not None:
-            socket_client.close()
-            logging.info("PC connection closed")
+        worker.shutdown_event.set()
+
+        if network_thread is not None:
+            network_thread.join(timeout=7)
+
+            if network_thread.is_alive():
+                logging.warning("Network worker did not stop within timeout.")
 
     return 0
 

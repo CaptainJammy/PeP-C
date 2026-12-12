@@ -1,4 +1,8 @@
 {
     "app_name": "PeP-C Handheld",
-    "log_level": "INFO"
+    "log_level": "INFO",
+    "pc": {
+        "host": "192.168.1.201",
+        "port": 8765
+    }
 }

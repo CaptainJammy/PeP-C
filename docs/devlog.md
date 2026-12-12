@@ -71,3 +71,36 @@
 - Integrate JSON messaging with existing TCP server and client
 - Test shutdown whilst a client is connected
 - Test client reconnection post shutdown
+
+## 12/11/26 and 12/12/26
+
+### Handheld UI development
+- Continued development of the Pygame handheld interface
+- Established modular screen and component structure to keep rendering seperate from shared UI components
+- Created the app registry to define launcher applications
+- Implemented reusable app tiles
+- Added centralized asset loading for PNG images and bundled fonts
+- Implemented image caching to avoid repeatedly loading the same image files
+- Added the Launcherstate component to manage launcher scrolling state
+- Built the Home screen header with the PeP-C logo, application title, PC configuration text, and connection status indicator (to be updated later as well)
+- Implemented the four initial launcher applications: Telemetry, Controls, PC Status, and Settings
+- Added automatic grid positioning so additional apps can wrap into new rows
+- Added a scrollbar (not currently visible due to not enough apps lol)
+- Integrated viewport clipping so launcher content can't draw outside of its designated area
+
+### Today's tests
+- Verified that the app registry correctly supplies launcher app data
+- Verified that app tiles load and display their corresponding icons
+- Verified that bundled fonts load successfully
+- Corrected asset path handling and image cache behavior
+- Corrected scrollbar calculations
+- Scrollbar is now hidden when scrolling isn't necessary
+
+### Next Steps
+- Implement mouse-wheel scrolling
+- Implement draggable scrollbar interaction
+- Implement touchscreen swipe scrolling on empty launcher space
+- Distinguish app taps from swipe gestures
+- Account for application labels in launcher content-height calculations
+- Implement launcher application selection and navigation
+- Continue development of individual application screens

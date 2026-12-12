@@ -6,9 +6,13 @@ def load_config():
     config_path = Path(__file__).resolve().parent.parent / "config" / "config.json"
 
     default_config = {
-        "app_name": "PeP-C Handheld",
-        "log_level": "INFO"
+    "app_name": "PeP-C Handheld",
+    "log_level": "INFO",
+    "pc": {
+        "host": "192.168.1.201",
+        "port": 8765
     }
+}
 
     if not config_path.exists():
         config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -47,14 +51,27 @@ def initialize():
 
     try:
         config = load_config()
+
         if not isinstance(config, dict):
             raise ValueError("Configuration must be set to a JSON object.")
         if not isinstance(config.get("app_name"), str):
             raise ValueError("'app_name' must be a string.")
+        
         log_level = config.get("log_level", "INFO")
-
         if not isinstance(log_level, str):
             raise ValueError("'log_level' must be a string.")
+
+        pc = config.get("pc")
+        if not isinstance(pc, dict):
+            raise ValueError("'pc' must be a dictionary.")
+
+        host = pc.get("host")
+        if not isinstance(host, str) or not host.strip():
+            raise ValueError("'host' must be a nonempty string.")
+
+        port = pc.get("port")
+        if not isinstance(port, int) or isinstance(port,bool) or not 1<= port <= 65535:
+            raise ValueError("'port' must be an integer between 1 and 65535.")
 
         level = getattr(logging, log_level.upper(), None)
 

@@ -1,0 +1,82 @@
+import logging
+import queue
+import threading
+import time
+from .client import connect_to_server, send_request
+
+connection_status = {
+    "connected": False,
+    "pc_name": None,
+    "last_error": None,
+    "last_connected": None,
+}
+
+message_queue = queue.Queue()
+
+shutdown_event = threading.Event()
+
+state_lock = threading.Lock()
+
+def network_worker(host, port):
+    if not isinstance(host, str) or not host.strip():
+        raise ValueError("Host must be a nonempty string.")
+    if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
+        raise ValueError("Port must be an integer between 1 and 65535.")
+    logging.info("Network worker started")
+
+    try:
+        while not shutdown_event.is_set():
+            logging.info("Attempting to connect to pc...")
+
+            socket_client = None
+            try:
+                socket_client = connect_to_server(host, port)
+
+                with state_lock:
+                    connection_status["connected"] = True
+                    connection_status["last_error"] = None
+                    connection_status["last_connected"] = time.time()
+
+                logging.info("Connected to PC.")
+
+                while not shutdown_event.is_set():
+                    response = send_request(socket_client, "ping", timeout=5)
+
+                    if response.get("type") != "pong":
+                        raise ConnectionError("Unexpected ping response.")
+
+                    logging.info("PC connection healthy")
+
+                    shutdown_event.wait(2)
+
+            except OSError as e:
+                with state_lock:
+                    connection_status["connected"] = False
+                    connection_status["last_error"] = str(e)
+
+                logging.warning("Unable to connect to PC: %s", e)
+
+            except ValueError as e:
+                with state_lock:
+                    connection_status["connected"] = False
+                    connection_status["last_error"] = str(e)
+
+                logging.warning("Invalid network response: %s", e)
+
+            finally:
+                if socket_client:
+                    socket_client.close()
+                    socket_client = None
+
+                    with state_lock:
+                        connection_status["connected"] = False
+
+            shutdown_event.wait(5)
+    finally:
+        with state_lock:
+            connection_status["connected"] = False
+
+    logging.info("Network worker stopped")
+
+
+

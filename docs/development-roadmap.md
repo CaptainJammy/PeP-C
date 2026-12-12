@@ -25,12 +25,13 @@
 
 ### 5. UI Development
 
-Create four main screens:
+Create five main screens:
 
 - [ ] Telemetry
 - [ ] Controls
 - [ ] PC Status
 - [ ] Settings
+- [ ] Home
 
 ### 6. Remote Controls
 
