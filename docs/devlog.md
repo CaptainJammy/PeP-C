@@ -104,3 +104,29 @@
 - Account for application labels in launcher content-height calculations
 - Implement launcher application selection and navigation
 - Continue development of individual application screens
+
+## Secret 12/12/26 devlog :)
+- Added mousewheel scrolling to Home screen
+- Implemented scroll offset updates with boundaries
+- Added scrollbar scrolling to Home screen
+- Added swipe gesture handling
+- Restricted swipe initiation to the launcher viewport
+- Corrected content-height calculations to account for app labels
+
+### Tonight's tests
+- Mousewheel scrolling works in both directions
+- Scrollbar dragging works from multiple grab positions
+- Scroll boundaries and clamping work as intended
+- Bottom app labels remain visible when scrolled as far down as possible
+- Small pointer movements do not initiate scrolling
+- Swipe gestures work as intended
+- Scrollbar dragging takes priority over launcher swiping
+- 6 temporary test apps are currently in the viewport to support later tests
+
+### Next Steps
+- App tile selection
+- Distingish app taps from swipe gestures and route selections via app IDs
+- Add navigation between Home and other (placeholder) screens
+- Connect header to live PC information
+- Test touchscreen behavior on Pi (can I use the scrollbar and swipe consistently?)
+- Final Home screen testing before moving on to Telemetry
