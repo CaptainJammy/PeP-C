@@ -3,14 +3,12 @@ class LauncherState:
         self.scroll_offset = 0
 
         self.dragging_thumb = False
-        self.swiping = False # Swiping T or F
+        self.swiping = False
 
-        self.press_position = None #WYA big dawg
-        self.last_pointer_y = None #WWYA big dawg
+        self.press_position = None
+        self.last_pointer_y = None
 
-        self.max_scroll = 0 # How far up or down is allowed to scroll?
-
-        self.thumb_drag_offset = 0 # Offset of where thumb clicks on scrollbar
+        self.max_scroll = 0
 
     def update_max_scroll(self, content_height, viewport_height):
         self.max_scroll = max(0, content_height - viewport_height)
