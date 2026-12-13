@@ -25,6 +25,9 @@ GRID_START_Y = 118
 GRID_COLUMN_GAP = (SCREEN_WIDTH - 2 * (GRID_START_X) - (GRID_COLUMNS * ICON_WIDTH)) // (GRID_COLUMNS - 1)
 GRID_ROW_GAP = 82
 
+LABEL_HEIGHT = 18
+LABEL_OFFSET = 16
+
 ## Scrolling constants
 
 VIEWPORT_TOP = 110
@@ -107,7 +110,7 @@ def calculate_content_height():
     if rows == 0:
         return 0
 
-    return rows * ICON_WIDTH + (rows - 1) * GRID_ROW_GAP
+    return rows * (ICON_WIDTH + LABEL_HEIGHT + LABEL_OFFSET) + (rows - 1) * GRID_ROW_GAP
 
 def calculate_scrollbar(state, content_height):
     if state.max_scroll <= 0:
@@ -165,3 +168,89 @@ def draw_home(screen):
     draw_header(screen)
     draw_launcher(screen, LAUNCHER_STATE)
     draw_scrollbar(screen, LAUNCHER_STATE, content_height)
+
+def handle_home_scroll(event):
+    LAUNCHER_STATE.scroll_offset -= event.y * SCROLL_SPEED
+
+    LAUNCHER_STATE.scroll_offset = max(0, min(LAUNCHER_STATE.scroll_offset, LAUNCHER_STATE.max_scroll))
+
+def handle_home_mouse_down(event):
+    thumb_rect = calculate_scrollbar(LAUNCHER_STATE, calculate_content_height())
+
+    if thumb_rect is None:
+        return
+    
+    mouse_position = event.pos
+
+    if thumb_rect.collidepoint(mouse_position):
+        LAUNCHER_STATE.dragging_thumb = True
+
+        LAUNCHER_STATE.thumb_drag_offset = (mouse_position[1] - thumb_rect.y)
+
+def handle_home_mouse_motion(event):
+    if not LAUNCHER_STATE.dragging_thumb:
+        return
+
+    content_height = calculate_content_height()
+    thumb_rect = calculate_scrollbar(LAUNCHER_STATE, content_height)
+
+    if thumb_rect is None:
+        return
+
+    track_height = VIEWPORT_HEIGHT - thumb_rect.height
+    new_thumb_y = event.pos[1] - LAUNCHER_STATE.thumb_drag_offset
+
+    new_thumb_y = max(VIEWPORT_TOP, min(new_thumb_y, VIEWPORT_BOTTOM - thumb_rect.height))
+
+    scroll_ratio = (new_thumb_y - VIEWPORT_TOP) / track_height
+
+    LAUNCHER_STATE.scroll_offset = (scroll_ratio * LAUNCHER_STATE.max_scroll)
+
+def handle_home_mouse_up(event):
+    if event.button == 1:
+        LAUNCHER_STATE.dragging_thumb = False
+
+def handle_home_press(event):
+    if LAUNCHER_STATE.dragging_thumb:
+        return
+
+    viewport = pygame.Rect(
+        24,
+        VIEWPORT_TOP,
+        SCREEN_WIDTH - SCROLLBAR_RIGHT_MARGIN - SCROLLBAR_WIDTH -32,
+        VIEWPORT_HEIGHT
+    )
+
+    if viewport.collidepoint(event.pos):
+        LAUNCHER_STATE.press_position = event.pos
+        LAUNCHER_STATE.last_pointer_y = event.pos[1]
+        LAUNCHER_STATE.swiping = False
+
+def handle_home_swipe(event):
+    if LAUNCHER_STATE.press_position is None:
+        return
+
+    if LAUNCHER_STATE.dragging_thumb:
+        return
+
+    current_y = event.pos[1]
+    start_y = LAUNCHER_STATE.press_position[1]
+
+    if not LAUNCHER_STATE.swiping:
+        if abs(current_y - start_y) < DRAG_THRESHOLD:
+            return
+
+        LAUNCHER_STATE.swiping = True
+
+    delta_y = current_y - LAUNCHER_STATE.last_pointer_y
+
+    LAUNCHER_STATE.scroll_offset -= delta_y
+
+    LAUNCHER_STATE.scroll_offset = max(0, min(LAUNCHER_STATE.scroll_offset, LAUNCHER_STATE.max_scroll))
+
+    LAUNCHER_STATE.last_pointer_y = current_y
+
+def handle_home_release(event):
+    LAUNCHER_STATE.press_position = None
+    LAUNCHER_STATE.last_pointer_y = None
+    LAUNCHER_STATE.swiping = False
