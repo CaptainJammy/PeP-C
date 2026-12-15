@@ -12,7 +12,11 @@ connection_status = {
 }
 
 telemetry_status = {
-    "cpu_usage": None,
+    "cpu": {},
+    "memory": {},
+    "gpu": {},
+    "storage": {},
+    "network": {},
     "last_updated": None,
     "available": False,
 }
@@ -64,29 +68,22 @@ def network_worker(host, port):
                     if current_time - last_telemetry_request >= 5:
                         last_telemetry_request = current_time
 
-                        response = send_request(socket_client, "get_cpu", timeout=5)
+                        response = send_request(socket_client, "get_telemetry", timeout=5)
 
-                        if response.get("type") == "cpu":
-                            cpu_usage = response.get("payload", {}).get("usage")
+                        if response.get("type") == "telemetry":
+                            telemetry_data = response.get("payload", {})
 
-                            if (
-                                isinstance(cpu_usage, (int, float))
-                                and not isinstance(cpu_usage, bool)
-                                and 0 <= cpu_usage <= 100
-                            ):
-                                logging.info("CPU usage recieved: %s%%", cpu_usage)
+                            with state_lock:
+                                telemetry_status.update(telemetry_data)
+                                telemetry_status["last_updated"] = time.time()
+                                telemetry_status["available"] = True
 
-                                with state_lock:
-                                    telemetry_status["cpu_usage"] = cpu_usage
-                                    telemetry_status["last_updated"] = time.time()
-                                    telemetry_status["available"] = True
-
-                                message_queue.put({
-                                    "type": "telemetry_update",
-                                    "payload": get_telemetry_status()
-                                })
-                            else: 
-                                logging.warning("Recieved invalid CPU usage: %s")
+                            message_queue.put({
+                                "type": "telemetry_update",
+                                "payload": get_telemetry_status()
+                            })
+                        else:
+                            logging.warning("Recieved unexpected telemetry response")
 
                     shutdown_event.wait(2)
 

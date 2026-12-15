@@ -59,8 +59,10 @@ def run_ui():
 
                 if selected_app is not None:
                     print(f"Nav request to {selected_app}")
-
-        SCREENS[current_screen](screen)
+        if current_screen == "telemetry":
+            SCREENS[current_screen](screen, telemetry_data)
+        else:
+            SCREENS[current_screen](screen)
         pygame.display.flip()
         clock.tick(30)
 

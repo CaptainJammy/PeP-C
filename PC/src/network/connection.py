@@ -1,6 +1,6 @@
 import logging
 import json
-from ..telemetry import get_cpu_usage
+from ..telemetry import get_telemetry
 
 def create_response(message_type, request_id, payload=None):
     if payload is None:
@@ -21,20 +21,17 @@ def create_response(message_type, request_id, payload=None):
 def handle_ping(payload):
     return {}
 
-def handle_get_cpu(payload):
-    cpu_usage = get_cpu_usage()
-    return {
-        "usage": cpu_usage
-    }
+def handle_get_telemetry(payload):
+    return get_telemetry()
 
 handlers = {
     "ping": handle_ping,
-    "get_cpu": handle_get_cpu
+    "get_telemetry": handle_get_telemetry
 }
 
 response_types = {
     "ping": "pong",
-    "get_cpu": "cpu"
+    "get_telemetry": "telemetry"
 }
 
 

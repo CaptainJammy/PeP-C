@@ -6,7 +6,7 @@ receive_buffer = bytearray()
 
 expected_response_type = {
     "ping": "pong",
-    "get_cpu": "cpu"
+    "get_telemetry": "telemetry"
 }
 
 def create_message(message_type, payload=None):

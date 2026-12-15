@@ -57,12 +57,16 @@ def draw_metric(screen, label, value, x, y):
     screen.blit(value_surface, (x, y + 18))
 
 def draw_cpu_card(screen, rect, telemetry_data):
+    cpu = telemetry_data.get("cpu", {})
+    cpu_usage = cpu.get("usage")
+    cpu_temperature = cpu.get("temperature")
+
     pygame.draw.rect(screen, CARD_BACKGROUND, rect, border_radius=12)
     pygame.draw.rect(screen, CARD_BORDER, rect, width=1, border_radius=12)
 
     draw_card_title(screen, "CPU", rect.x + 18, rect.y + 18)
 
-    draw_metric(screen, "Usage (%)", "N/A", rect.x + 18, rect.y + 65)
+    draw_metric(screen, "Usage (%)", f"{cpu_usage:.1f}%" if cpu_usage is not None else "N/A", rect.x + 18, rect.y + 65)
     draw_metric(screen, "Temperature (°C)", "N/A", rect.x + 142, rect.y + 65)
 
     history_rect = pygame.Rect(rect.x + 18, rect.y + 124, rect.width - 90, 45)
@@ -74,13 +78,25 @@ def draw_cpu_card(screen, rect, telemetry_data):
     screen.blit(history_label, (history_rect.x + 10, history_rect.y - 5))
 
 def draw_memory_card(screen, rect, telemetry_data):
+    memory = telemetry_data.get("memory")
+    memory_usage = memory.get("usage")
+    memory_used = memory.get("used")
+    memory_total = memory.get("total")
+
+    memory_used_gb = memory_used / (1024**3) if memory_used is not None else None
+    memory_total_gb = memory_total / (1024**3) if memory_total is not None else None
+
+    memory_usage_text = (f"{memory_usage:.1f}" if memory_usage is not None else "N/A")
+    memory_used_text  = (f"{memory_used_gb:.1f}" if memory_used_gb is not None else "N/A")
+    memory_total_text  = (f"{memory_total_gb:.1f}" if memory_total_gb is not None else "N/A")
+
     pygame.draw.rect(screen, CARD_BACKGROUND, rect, border_radius=12)
     pygame.draw.rect(screen, CARD_BORDER, rect, width=1, border_radius=12)
 
     draw_card_title(screen, "MEMORY", rect.x + 18, rect.y + 18)
 
-    draw_metric(screen, "Usage (%)", "N/A", rect.x + 18, rect.y + 65)
-    draw_metric(screen, "Usage / Total (GB)", "N/A / N/A", rect.x + 142, rect.y + 65)
+    draw_metric(screen, "Usage (%)", memory_usage_text, rect.x + 18, rect.y + 65)
+    draw_metric(screen, "Usage / Total (GB)", memory_used_text + " / " + memory_total_text, rect.x + 142, rect.y + 65)
 
     usage_rect = pygame.Rect(rect.x + 18, rect.y + 147, rect.width - 90,  8)
     pygame.draw.rect(screen, BAR_COLOR, usage_rect, border_radius=4)
