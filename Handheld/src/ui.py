@@ -1,6 +1,9 @@
 import pygame
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
 
+SCREENS = {
+    "home": draw_home,
+}
 
 def init_ui():
     pygame.init()
@@ -13,6 +16,7 @@ def init_ui():
 def run_ui():
     screen = init_ui()
     clock = pygame.time.Clock()
+    current_screen = "home"
 
     running = True
 
@@ -36,9 +40,12 @@ def run_ui():
 
             elif event.type == pygame.MOUSEBUTTONUP:
                 handle_home_mouse_up(event)
-                handle_home_release(event)
+                selected_app = handle_home_release(event)
 
-        draw_home(screen)
+                if selected_app is not None:
+                    print(f"Nav request to {selected_app}")
+
+        SCREENS[current_screen](screen)
         pygame.display.flip()
         clock.tick(30)
 

@@ -1,6 +1,6 @@
 import pygame
 from src.assets import load_image
-from src.components.app_tile import draw_app_tile
+from src.components.app_tile import draw_app_tile, get_app_tile_rect
 from src.app_registry import APPS
 from src.components.launcher_state import LauncherState
 
@@ -251,6 +251,34 @@ def handle_home_swipe(event):
     LAUNCHER_STATE.last_pointer_y = current_y
 
 def handle_home_release(event):
+    if event.button != 1:
+        return
+
+    app_id = None
+
+
+    if not LAUNCHER_STATE.swiping and LAUNCHER_STATE.press_position is not None:
+        app_id = get_clicked_app(LAUNCHER_STATE.press_position, LAUNCHER_STATE)
+    
     LAUNCHER_STATE.press_position = None
     LAUNCHER_STATE.last_pointer_y = None
     LAUNCHER_STATE.swiping = False
+
+    return app_id
+
+def get_clicked_app(click_pos, state):
+    for index, app in enumerate(APPS):
+        row = index // GRID_COLUMNS
+        column = index % GRID_COLUMNS
+
+        x = GRID_START_Y + column * (ICON_WIDTH + GRID_COLUMN_GAP)
+        y = GRID_START_Y + row * (ICON_WIDTH + GRID_ROW_GAP)
+
+        y -= state.scroll_offset
+
+        tile_rect = get_app_tile_rect(x, y)
+
+        if tile_rect.collidepoint(click_pos):
+            return app["id"]
+
+    return None

@@ -3,6 +3,9 @@ from src.assets import load_image, load_font
 
 ICON_SIZE = (112, 112)
 
+def get_app_tile_rect(x, y):
+    return pygame.Rect(x, y, ICON_SIZE[0], ICON_SIZE[1])
+
 WHITE = (241, 245, 255)
 
 def draw_app_tile(screen, app, x, y):
