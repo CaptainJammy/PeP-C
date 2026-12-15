@@ -11,11 +11,21 @@ connection_status = {
     "last_connected": None,
 }
 
+telemetry_status = {
+    "cpu_usage": None,
+    "last_updated": None,
+    "available": False,
+}
+
 message_queue = queue.Queue()
 
 shutdown_event = threading.Event()
 
 state_lock = threading.Lock()
+
+def get_telemetry_status():
+    with state_lock:
+        return telemetry_status.copy()
 
 def network_worker(host, port):
     if not isinstance(host, str) or not host.strip():
@@ -39,6 +49,8 @@ def network_worker(host, port):
 
                 logging.info("Connected to PC.")
 
+                last_telemetry_request = 0
+
                 while not shutdown_event.is_set():
                     response = send_request(socket_client, "ping", timeout=5)
 
@@ -46,6 +58,35 @@ def network_worker(host, port):
                         raise ConnectionError("Unexpected ping response.")
 
                     logging.info("PC connection healthy")
+
+                    current_time = time.monotonic()
+
+                    if current_time - last_telemetry_request >= 5:
+                        last_telemetry_request = current_time
+
+                        response = send_request(socket_client, "get_cpu", timeout=5)
+
+                        if response.get("type") == "cpu":
+                            cpu_usage = response.get("payload", {}).get("usage")
+
+                            if (
+                                isinstance(cpu_usage, (int, float))
+                                and not isinstance(cpu_usage, bool)
+                                and 0 <= cpu_usage <= 100
+                            ):
+                                logging.info("CPU usage recieved: %s%%", cpu_usage)
+
+                                with state_lock:
+                                    telemetry_status["cpu_usage"] = cpu_usage
+                                    telemetry_status["last_updated"] = time.time()
+                                    telemetry_status["available"] = True
+
+                                message_queue.put({
+                                    "type": "telemetry_update",
+                                    "payload": get_telemetry_status()
+                                })
+                            else: 
+                                logging.warning("Recieved invalid CPU usage: %s")
 
                     shutdown_event.wait(2)
 

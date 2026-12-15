@@ -130,3 +130,20 @@
 - Connect header to live PC information
 - Test touchscreen behavior on Pi (can I use the scrollbar and swipe consistently?)
 - Final Home screen testing before moving on to Telemetry
+
+## 12/14/26
+
+- Implemented all five telemetry cards for the telemetry screen
+- Added placeholder values for metrics
+- Implemented visual elements (i.e. CPU usage history panel)
+
+### Testing
+
+- Rendered the telemetry cards with intended design
+
+### Next Steps
+
+- Connect telemetry to the UI
+- Finish the header in a way that can be shared across screens
+- Implement visual aspects of telemetry page (bars, graphs)
+- Implement network speed monitoring

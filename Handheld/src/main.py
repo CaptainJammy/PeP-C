@@ -24,8 +24,6 @@ def main():
 
         network_thread.start()
 
-        logging.info("Network worker started")
-
         run_ui()
 
     except KeyboardInterrupt:

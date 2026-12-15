@@ -271,7 +271,7 @@ def get_clicked_app(click_pos, state):
         row = index // GRID_COLUMNS
         column = index % GRID_COLUMNS
 
-        x = GRID_START_Y + column * (ICON_WIDTH + GRID_COLUMN_GAP)
+        x = GRID_START_X + column * (ICON_WIDTH + GRID_COLUMN_GAP)
         y = GRID_START_Y + row * (ICON_WIDTH + GRID_ROW_GAP)
 
         y -= state.scroll_offset

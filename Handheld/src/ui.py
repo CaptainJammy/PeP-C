@@ -1,8 +1,12 @@
 import pygame
+import queue
+from src.network import worker
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
+from src.screens.telemetry import draw_telemetry
 
 SCREENS = {
     "home": draw_home,
+    "telemetry": draw_telemetry,
 }
 
 def init_ui():
@@ -16,11 +20,22 @@ def init_ui():
 def run_ui():
     screen = init_ui()
     clock = pygame.time.Clock()
-    current_screen = "home"
+    current_screen = "telemetry"
+
+    telemetry_data = worker.get_telemetry_status()
 
     running = True
 
     while running:
+        while True:
+            try:
+                message = worker.message_queue.get_nowait()
+            except queue.Empty:
+                break
+
+            if message.get("type") == "telemetry_update":
+                telemetry_data = message.get("payload", {})
+        
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
@@ -50,5 +65,3 @@ def run_ui():
         clock.tick(30)
 
     pygame.quit()
-
-run_ui()
