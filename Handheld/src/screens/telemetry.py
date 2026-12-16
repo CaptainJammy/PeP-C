@@ -33,6 +33,21 @@ CARD_RECTS = {
 
 FONT_CACHE = {}
 
+CPU_HISTORY_LIMIT = 60
+cpu_usage_history = []
+
+def record_cpu_reading(telemetry_data):
+    cpu = telemetry_data.get("cpu", {})
+    usage = cpu.get("usage")
+
+    if usage is None:
+        return
+
+    cpu_usage_history.append(usage)
+
+    if len(cpu_usage_history) > CPU_HISTORY_LIMIT:
+        cpu_usage_history.pop(0)
+
 def get_cached_font(name, size):
     key = (name, size)
 
@@ -45,6 +60,20 @@ def draw_card_title(screen, title, x, y):
     font = get_cached_font("Inter_18pt-Bold.ttf", 18)
     text = font.render(title, True, WHITE)
     screen.blit(text, (x, y))
+
+def draw_cpu_graph(screen, rect):
+    if len(cpu_usage_history) < 2:
+        return
+
+    points = []
+
+    for index, usage in enumerate(cpu_usage_history):
+        x = rect.x + (index / (CPU_HISTORY_LIMIT - 1)) * rect.width
+        y = rect.bottom - (usage/100) * rect.height
+
+        points.append((int(x), int(y)))
+
+    pygame.draw.lines(screen, CYAN, False, points, 2)
 
 def draw_metric(screen, label, value, x, y):
     label_font = get_cached_font("Inter_18pt-Regular.ttf", 12)
@@ -67,10 +96,13 @@ def draw_cpu_card(screen, rect, telemetry_data):
     draw_card_title(screen, "CPU", rect.x + 18, rect.y + 18)
 
     draw_metric(screen, "Usage (%)", f"{cpu_usage:.1f}%" if cpu_usage is not None else "N/A", rect.x + 18, rect.y + 65)
-    draw_metric(screen, "Temperature (°C)", "N/A", rect.x + 142, rect.y + 65)
+    draw_metric(screen, "Temperature", f"{cpu_temperature:.1f} °C" if cpu_temperature is not None else "N/A", rect.x + 142, rect.y + 65)
 
     history_rect = pygame.Rect(rect.x + 18, rect.y + 124, rect.width - 90, 45)
     pygame.draw.rect(screen, FEATURE_BACKGROUND, history_rect, border_radius=6)
+
+    graph_rect = history_rect.inflate(-12, -14)
+    draw_cpu_graph(screen, graph_rect)
 
     history_font = get_cached_font("Inter_18pt-Medium.ttf", 10)
     history_label = history_font.render("USAGE HISTORY", True, MUTED)
@@ -86,7 +118,7 @@ def draw_memory_card(screen, rect, telemetry_data):
     memory_used_gb = memory_used / (1024**3) if memory_used is not None else None
     memory_total_gb = memory_total / (1024**3) if memory_total is not None else None
 
-    memory_usage_text = (f"{memory_usage:.1f}" if memory_usage is not None else "N/A")
+    memory_usage_text = (f"{memory_usage:.1f} %" if memory_usage is not None else "N/A")
     memory_used_text  = (f"{memory_used_gb:.1f}" if memory_used_gb is not None else "N/A")
     memory_total_text  = (f"{memory_total_gb:.1f}" if memory_total_gb is not None else "N/A")
 

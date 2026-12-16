@@ -2,7 +2,7 @@ import pygame
 import queue
 from src.network import worker
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
-from src.screens.telemetry import draw_telemetry
+from src.screens.telemetry import draw_telemetry, record_cpu_reading
 
 SCREENS = {
     "home": draw_home,
@@ -35,6 +35,7 @@ def run_ui():
 
             if message.get("type") == "telemetry_update":
                 telemetry_data = message.get("payload", {})
+                record_cpu_reading(telemetry_data)
         
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
