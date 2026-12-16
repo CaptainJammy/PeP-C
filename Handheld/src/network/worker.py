@@ -31,6 +31,10 @@ def get_telemetry_status():
     with state_lock:
         return telemetry_status.copy()
 
+def get_connection_status():
+    with state_lock:
+        return connection_status.copy()
+
 def network_worker(host, port):
     if not isinstance(host, str) or not host.strip():
         raise ValueError("Host must be a nonempty string.")
@@ -61,6 +65,11 @@ def network_worker(host, port):
                     if response.get("type") != "pong":
                         raise ConnectionError("Unexpected ping response.")
 
+                    pc_name = response.get("payload", {}).get("pc_name")
+
+                    if isinstance(pc_name, str) and pc_name.strip():
+                        with state_lock:
+                            connection_status["pc_name"] = pc_name
                     logging.info("PC connection healthy")
 
                     current_time = time.monotonic()

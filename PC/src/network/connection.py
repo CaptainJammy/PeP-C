@@ -1,6 +1,7 @@
 import logging
 import json
 from ..telemetry import get_telemetry
+import socket
 
 def create_response(message_type, request_id, payload=None):
     if payload is None:
@@ -19,7 +20,7 @@ def create_response(message_type, request_id, payload=None):
     return message
 
 def handle_ping(payload):
-    return {}
+    return {"pc_name": socket.gethostname()}
 
 def handle_get_telemetry(payload):
     return get_telemetry()

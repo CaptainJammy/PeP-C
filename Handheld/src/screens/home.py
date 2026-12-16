@@ -3,6 +3,7 @@ from src.assets import load_image
 from src.components.app_tile import draw_app_tile, get_app_tile_rect
 from src.app_registry import APPS
 from src.components.launcher_state import LauncherState
+from src.components.header import draw_header
 
 BACKGROUND = (10, 15, 61)
 WHITE = (241, 245, 255)
@@ -70,38 +71,6 @@ def draw_launcher(screen, state):
 
     screen.set_clip(old_clip)
 
-
-def draw_header(screen):
-    logo = load_image("icons/logo.png")
-    
-    title_font = pygame.font.Font("assets/fonts/Inter_18pt-Bold.ttf", 23)
-    subtitle_font = pygame.font.Font("assets/fonts/Inter_18pt-Bold.ttf", 10)
-    status_font = pygame.font.Font("assets/fonts/Inter_18pt-Regular.ttf", 13)
-
-    logo = pygame.transform.smoothscale(logo, (40, 40))
-    screen.blit(logo, (32, 25))
-
-    title = title_font.render("PeP-C", True, WHITE)
-    subtitle = subtitle_font.render("PERSONAL PC COMPANION", True, MUTED)
-
-    screen.blit(title, (84, 25))
-    screen.blit(subtitle, (84, 54))
-
-    pc_text = status_font.render( "PC · Not configured", True, WHITE)
-    screen.blit(pc_text, (824, 25))
-
-    pygame.draw.circle(screen, (239, 68, 68), (830, 53), 5)
-    status_text = status_font.render("Disconnected", True, STATUSCOLOR["disconnected"])
-    screen.blit(status_text, (845, 45))
-
-    pygame.draw.line(
-        screen,
-        (48, 29, 112),
-        (24, 90),
-        (1000, 90),
-        1
-    )
-
 def calculate_content_height():
     app_count = len(APPS)
 
@@ -158,14 +127,14 @@ def draw_scrollbar(screen, state, content_height):
         border_radius=4
     )
     
-def draw_home(screen):
+def draw_home(screen, connection_status):
     screen.fill(BACKGROUND)
 
     content_height = calculate_content_height()
 
     LAUNCHER_STATE.update_max_scroll(content_height, VIEWPORT_HEIGHT)
 
-    draw_header(screen)
+    draw_header(screen, connection_status)
     draw_launcher(screen, LAUNCHER_STATE)
     draw_scrollbar(screen, LAUNCHER_STATE, content_height)
 

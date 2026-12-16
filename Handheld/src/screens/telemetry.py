@@ -1,5 +1,6 @@
 import pygame
 from src.assets import load_font, load_image
+from src.components.header import draw_header
 
 
 BACKGROUND = (10, 15, 61)
@@ -133,14 +134,37 @@ def draw_memory_card(screen, rect, telemetry_data):
     usage_rect = pygame.Rect(rect.x + 18, rect.y + 147, rect.width - 90,  8)
     pygame.draw.rect(screen, BAR_COLOR, usage_rect, border_radius=4)
 
+    if memory_usage is not None:
+        fill_width = int(usage_rect.width * max(0, min(memory_usage, 100)) / 100)
+
+        if fill_width > 0:
+            fill_rect = pygame.Rect(usage_rect.x, usage_rect.y, fill_width, usage_rect.height)
+            pygame.draw.rect(screen, CYAN, fill_rect, border_radius=4)
+
 def draw_gpu_card(screen, rect, telemetry_data):
+    gpu = telemetry_data.get("gpu", {})
+
+    usage = gpu.get("usage")
+    temperature = gpu.get("temperature")
+    vram_used = gpu.get("vram_used")
+    vram_total = gpu.get("vram_total")
+
+    vram_used_gb = vram_used / (1024) if vram_used is not None else None
+    vram_total_gb = vram_total / (1024) if vram_total is not None else None
+
+    usage_text = f"{usage:.1f}%" if usage is not None else "N/A"
+    temperature_text = f"{temperature:.1f}°C" if temperature is not None else "N/A"
+    vram_used_text = f"{vram_used_gb:.1f} GB" if vram_used_gb is not None else "N/A"
+    vram_total_text = f"{vram_total_gb:.1f} GB" if vram_total_gb is not None else "N/A"
+
+
     pygame.draw.rect(screen, CARD_BACKGROUND, rect, border_radius=12)
     pygame.draw.rect(screen, CARD_BORDER, rect, width=1, border_radius=12)
 
     draw_card_title(screen, "GPU", rect.x + 18, rect.y + 18)
 
-    draw_metric(screen, "Usage (%)", "N/A", rect.x + 18, rect.y + 65)
-    draw_metric(screen, "Temperature (°C)", "N/A", rect.x + 142, rect.y + 65)
+    draw_metric(screen, "Usage (%)", f"{usage_text}", rect.x + 18, rect.y + 65)
+    draw_metric(screen, "Temperature", f"{temperature_text}", rect.x + 142, rect.y + 65)
 
     pygame.draw.line(screen, LINE_COLOR, (rect.x + 18, rect.y + 126), (rect.x + 242, rect.y + 126), 1)
 
@@ -150,11 +174,16 @@ def draw_gpu_card(screen, rect, telemetry_data):
     screen.blit(vram_label, (rect.x + 18, rect.y + 145))
 
     usage_font = get_cached_font("Inter_18pt-Bold.ttf", 16)
-    usage_label = usage_font.render("N/A", True, WHITE)
+    usage_label = usage_font.render(vram_used_text + " / " + vram_total_text, True, WHITE)
 
     screen.blit(usage_label, (rect.x + 155, rect.y + 140))
 
 def draw_storage_card(screen, rect, telemetry_data):
+    storage = telemetry_data.get("storage", {})
+
+    c_drive = storage.get("C", {})
+    d_drive = storage.get("D", {})
+    
     pygame.draw.rect(screen, CARD_BACKGROUND, rect, border_radius=12)
     pygame.draw.rect(screen, CARD_BORDER, rect, width=1, border_radius=12)
 
@@ -164,34 +193,58 @@ def draw_storage_card(screen, rect, telemetry_data):
 
     pygame.draw.rect(screen, FEATURE_BACKGROUND, pygame.Rect(rect.x + 18, rect.y + 146, 474, 68), border_radius=9)
 
-    drive_font = get_cached_font("Inter_18pt-Bold.ttf", 16)
-    cdrive_label = drive_font.render("C:", True, WHITE)
-    ddrive_label = drive_font.render("D:", True, WHITE)
+    def format_drive(drive):
+        used = drive.get("used")
+        total = drive.get("total")
+        usage = drive.get("usage")
 
-    screen.blit(cdrive_label, (rect.x + 30, rect.y + 78))
-    screen.blit(ddrive_label, (rect.x + 30, rect.y + 158))
+        used_text = f"{used / (1024**3):.1f}" if used is not None else "N/A"
+        total_text = f"{total / (1024**3):.1f}" if total is not None else "N/A"
+        usage_text = f"{usage:.1f}%" if usage is not None else "N/A"
+
+        return used_text, total_text, usage_text
+
+    c_used, c_total, c_usage = format_drive(c_drive)
+    d_used, d_total, d_usage = format_drive(d_drive)
+
+    drive_font = get_cached_font("Inter_18pt-Bold.ttf", 16)
+
+    screen.blit(drive_font.render("C:", True, WHITE), (rect.x + 30, rect.y + 78))
+    screen.blit(drive_font.render("D:", True, WHITE), (rect.x + 30, rect.y + 158))
 
     usage_font = get_cached_font("Inter_18pt-Regular.ttf", 13)
-    cusage_label = usage_font.render("N/A used / N/A total", True, WHITE)
-    dusage_label = usage_font.render("N/A used / N/A total", True, WHITE)
 
-    screen.blit(cusage_label, (rect.x + 95, rect.y + 75))
-    screen.blit(dusage_label, (rect.x + 95, rect.y + 159))
+    screen.blit(usage_font.render(f"{c_used} GB / {c_total} GB", True, WHITE), (rect.x + 95, rect.y + 75))
+    screen.blit(usage_font.render(f"{d_used} GB / {d_total} GB", True, WHITE), (rect.x + 95, rect.y + 159))
 
     remaining_font = get_cached_font("Inter_18pt-Bold.ttf", 14)
-    cremaining_label = remaining_font.render("N/A", True, WHITE)
-    dremaining_label = remaining_font.render("N/A", True, WHITE)
 
-    screen.blit(cremaining_label, (rect.x + 421, rect.y + 78))
-    screen.blit(dremaining_label, (rect.x + 421, rect.y + 158))
+    screen.blit(remaining_font.render(c_usage, True, WHITE), (rect.x + 421, rect.y + 78))
+    screen.blit(remaining_font.render(d_usage, True, WHITE), (rect.x + 421, rect.y + 158))
 
-    cbar = pygame.Rect(rect.x + 95, rect.y + 108, 360, 6)
-    pygame.draw.rect(screen, BAR_COLOR, cbar, border_radius=3)
+    for drive, y in ((c_drive, rect.y + 108), (d_drive, rect.y + 188)):
+        bar = pygame.Rect(rect.x + 95, y, 360, 6)
 
-    dbar = pygame.Rect(rect.x + 95, rect.y + 188, 360, 6)
-    pygame.draw.rect(screen, BAR_COLOR, dbar, border_radius=3)
+        pygame.draw.rect(screen, BAR_COLOR, bar, border_radius=3)
+
+        usage = drive.get("usage")
+
+        if usage is not None:
+            fill_width = int(bar.width * max(0, min(usage, 100)) / 100)
+
+            if fill_width > 0:
+                fill = pygame.Rect(bar.x, bar.y, fill_width, bar.height)
+                pygame.draw.rect(screen, CYAN, fill, border_radius=3)
 
 def draw_network_card(screen, rect, telemetry_data):
+    network = telemetry_data.get("network", {})
+
+    download_speed = network.get("download")
+    upload_speed = network.get("upload")
+
+    download_text = f"{download_speed:.2f}" if download_speed is not None else "N/A"
+    upload_text = f"{upload_speed:.2f}" if upload_speed is not None else "N/A"
+
     pygame.draw.rect(screen, CARD_BACKGROUND, rect, border_radius=12)
     pygame.draw.rect(screen, CARD_BORDER, rect, width=1, border_radius=12)
 
@@ -214,8 +267,8 @@ def draw_network_card(screen, rect, telemetry_data):
     screen.blit(upload_label, (rect.x + 54, rect.y + 148))
 
     value_font = get_cached_font("Inter_18pt-Bold.ttf", 23)
-    download_speed_label = value_font.render("N/A", True, WHITE)
-    upload_speed_label = value_font.render("N/A", True, WHITE)
+    download_speed_label = value_font.render(download_text, True, WHITE)
+    upload_speed_label = value_font.render(upload_text, True, WHITE)
 
     screen.blit(download_speed_label, (rect.x + 54, rect.y + 88))
     screen.blit(upload_speed_label, (rect.x + 54, rect.y + 168))
@@ -228,14 +281,7 @@ def draw_network_card(screen, rect, telemetry_data):
 
     pygame.draw.line(screen, LINE_COLOR, (rect.x + 18, rect.y + 131), (rect.x + 240, rect.y + 131), 1)
 
-
-
-
-
-
-
-
-def draw_telemetry(screen, telemetry_data=None):
+def draw_telemetry(screen, telemetry_data, connection_status):
     screen.fill(BACKGROUND)
 
     draw_cpu_card(screen, CARD_RECTS["cpu"], telemetry_data)
@@ -243,4 +289,5 @@ def draw_telemetry(screen, telemetry_data=None):
     draw_gpu_card(screen, CARD_RECTS["gpu"], telemetry_data)
     draw_storage_card(screen, CARD_RECTS["storage"], telemetry_data)
     draw_network_card(screen, CARD_RECTS["network"], telemetry_data)
+    draw_header(screen, connection_status, show_home_button=True)
 

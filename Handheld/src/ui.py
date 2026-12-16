@@ -23,6 +23,7 @@ def run_ui():
     current_screen = "telemetry"
 
     telemetry_data = worker.get_telemetry_status()
+    connection_status = worker.get_connection_status()
 
     running = True
 
@@ -36,7 +37,8 @@ def run_ui():
             if message.get("type") == "telemetry_update":
                 telemetry_data = message.get("payload", {})
                 record_cpu_reading(telemetry_data)
-        
+
+        connection_status = worker.get_connection_status()
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
@@ -61,9 +63,9 @@ def run_ui():
                 if selected_app is not None:
                     print(f"Nav request to {selected_app}")
         if current_screen == "telemetry":
-            SCREENS[current_screen](screen, telemetry_data)
+            SCREENS[current_screen](screen, telemetry_data, connection_status)
         else:
-            SCREENS[current_screen](screen)
+            SCREENS[current_screen](screen, connection_status)
         pygame.display.flip()
         clock.tick(30)
 
