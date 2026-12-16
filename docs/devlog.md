@@ -147,3 +147,28 @@
 - Finish the header in a way that can be shared across screens
 - Implement visual aspects of telemetry page (bars, graphs)
 - Implement network speed monitoring
+
+## 12/15/2026
+
+- Completed integration of live telemetry into the Pi interface
+- CPU: Added live usage readings, temperature monitoring, and a rolling usage history graph
+- Memory: Integrated RAM usage, used/total capacity, and a dynamic utilization bar
+- GPU: Added GPU utilization, temperature, and VRAM usage monitoring
+- Storage: Added dynamic storage information for both C: and D: drives, including used space, total capacity, and utilization bars
+- Network: Added download and upload speed monitoring
+- Created a reusable header to be shared between all screens
+- Integrated telemetery updates into the handheld's network worker
+- Added PC hostname information to the existing ping/pong exchange
+- Added network speed calculations using Windows network statistics
+
+### Today's Tests
+
+- Header UI placement for the home button was fixed
+- Fixed the coloring of the connected/disconnected header UI to be fully green and fully red rather than the text one color and the circle another
+- Plenty of UI fine tuning during and after telemetry implementation, mostly just typo fixes
+- Connection-loss detection and UI status updates tested and fixed to work as intended
+
+### Next Steps
+- Implement Home button navigation
+- Begin implementation of the Controls screen
+- Add launcher app-icon navigation

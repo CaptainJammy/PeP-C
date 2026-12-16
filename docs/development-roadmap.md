@@ -27,16 +27,17 @@
 
 Create five main screens:
 
-- [ ] Telemetry
+- [x] Telemetry
 - [ ] Controls
 - [ ] PC Status
 - [ ] Settings
-- [ ] Home
+- [ ] Home (Functionality not finished)
 
 ### 6. Remote Controls
 
 - [ ] Media Controls
 - [ ] System power commands
+- [ ] Wake on Lan functionality
 - [ ] Basic mouse functionality
 - [ ] Basic keyboard functionality
 
@@ -47,7 +48,6 @@ Create five main screens:
 - [ ] Add Buttons
 - [ ] Add Joysticks
 - [ ] Add battery system
-- [ ] Add WoL
 
 ### 8. Testing/Finalization
 
