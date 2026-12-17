@@ -7,45 +7,45 @@ previous_network_stats = None
 previous_network_time = None
 
 
-def get_lhm_sensor(sensor_id):
+def get_lhm_sensors(sensor_ids):
     url = "http://127.0.0.1:8085/data.json"
 
     try:
         with urllib.request.urlopen(url, timeout=2) as response:
             sensor_tree = json.loads(response.read().decode("utf-8"))
     except (OSError, ValueError):
-        return None
+        return {}
 
-    def find_sensor(node):
+    sensors = {}
+
+
+    def find_sensors(node):
         if isinstance(node, dict):
-            if (node.get("SensorId") == sensor_id):
+            sensor_id = node.get("SensorId")
+            
+            if sensor_id in sensor_ids:
                 value = node.get("Value")
 
                 if isinstance(value, str):
                     try:
-                        return float(
+                        sensors[sensor_id] = float(
                             value.replace("°C", "")
                             .replace("%", "")
                             .replace("MB", "")
-                            .strip())
-                    
+                            .strip()
+                        )
                     except ValueError:
-                        return None
+                        sensors[sensor_id] = None
 
             for child in node.get("Children", []):
-                result = find_sensor(child)
-                if result is not None:
-                    return result
+                find_sensors(child)
 
         elif isinstance(node, list):
             for item in node:
-                result = find_sensor(item)
-                if result is not None:
-                    return result
+                find_sensors(item)
 
-        return None
-
-    return find_sensor(sensor_tree)
+    find_sensors(sensor_tree)
+    return sensors
 
 def get_network_speeds():
     global previous_network_stats, previous_network_time
@@ -81,9 +81,19 @@ def get_network_speeds():
     }
 
 def get_telemetry():
+    sensor_ids = [
+        "/amdcpu/0/temperature/2",
+        "/gpu-nvidia/0/load/0",
+        "/gpu-nvidia/0/temperature/0",
+        "/gpu-nvidia/0/smalldata/1",
+        "/gpu-nvidia/0/smalldata/2"
+    ]
+
+    sensors = get_lhm_sensors(sensor_ids)
+
     cpu_dict = {
         "usage": psutil.cpu_percent(interval=None),
-        "temperature": get_lhm_sensor("/amdcpu/0/temperature/2")
+        "temperature": sensors.get("/amdcpu/0/temperature/2")
     }
 
     memory = psutil.virtual_memory()
@@ -94,10 +104,10 @@ def get_telemetry():
     }
 
     gpu_dict={
-        "usage": get_lhm_sensor("/gpu-nvidia/0/load/0"),
-        "temperature": get_lhm_sensor("/gpu-nvidia/0/temperature/0"),
-        "vram_used": get_lhm_sensor("/gpu-nvidia/0/smalldata/1"),
-        "vram_total": get_lhm_sensor("/gpu-nvidia/0/smalldata/2")
+        "usage": sensors.get("/gpu-nvidia/0/load/0"),
+        "temperature": sensors.get("/gpu-nvidia/0/temperature/0"),
+        "vram_used": sensors.get("/gpu-nvidia/0/smalldata/1"),
+        "vram_total": sensors.get("/gpu-nvidia/0/smalldata/2")
     }
 
     storage_dict={}
