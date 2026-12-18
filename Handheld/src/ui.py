@@ -47,8 +47,16 @@ def run_ui():
                 handle_home_scroll(event)
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
-                handle_home_mouse_down(event)
-                handle_home_press(event)
+                if current_screen != "home" and event.button == 1:
+                    mouse_x, mouse_y = event.pos
+
+                    if 24 <= mouse_x <= 136 and 24 <= mouse_y <= 72:
+                        current_screen = "home"
+                        continue
+                
+                if current_screen == "home":
+                    handle_home_mouse_down(event)
+                    handle_home_press(event)
 
             elif event.type == pygame.MOUSEMOTION:
                 handle_home_mouse_motion(event)
@@ -61,7 +69,8 @@ def run_ui():
                 selected_app = handle_home_release(event)
 
                 if selected_app is not None:
-                    print(f"Nav request to {selected_app}")
+                    current_screen = str(selected_app)
+                continue
         if current_screen == "telemetry":
             SCREENS[current_screen](screen, telemetry_data, connection_status)
         else:
