@@ -1,6 +1,6 @@
 import pygame
 from src.components.header import draw_header
-from src.assets import load_font
+from src.assets import load_font, load_image
 
 BACKGROUND = (10, 15, 61)
 
@@ -13,23 +13,20 @@ TAB_BORDER = (54, 81, 121)
 TAB_SELECTED = (21, 87, 116)
 TAB_SELECTED_BORDER = (33, 195, 223)
 
+SLIDER_TRACK = (52, 70, 106)
+SLIDER_THUMB = (135, 152, 184)
+
 WHITE = (241, 245, 255)
 CYAN = (34, 211, 238)
 MUTED = (170, 185, 220)
 
-def draw_controls(screen, connection_status):
-    screen.fill(BACKGROUND)
-
-    draw_header(screen, connection_status, show_home_button=True)
-
+def draw_tabs(screen, selected_tab):
     tabs = ["Media", "Power", "Mouse", "Keyboard"]
 
     tab_width = 232
     tab_height = 48
     tab_gap = 12
     tab_y = 100
-
-    selected_tab = 0
 
     tab_font = load_font("Inter_18pt-SemiBold.ttf", 16)
 
@@ -49,8 +46,80 @@ def draw_controls(screen, connection_status):
 
         screen.blit(text, text_rect)
 
+def draw_maincard(screen):
     card_rect = pygame.Rect(24, 164, 976, 412)
 
-    pygame.draw.rect(screen,CARD_BACKGROUND,card_rect,border_radius=14)
-
+    pygame.draw.rect(screen, CARD_BACKGROUND, card_rect, border_radius=14)
     pygame.draw.rect(screen, CARD_BORDER, card_rect, width=1, border_radius=14)
+
+def draw_icon_button(screen, icon_path, x, y):
+    icon = load_image(icon_path)
+    icon = pygame.transform.smoothscale(icon, (45, 45))
+
+    screen.blit(icon, (x,y))
+
+def draw_playback_controls(screen, is_playing):
+    play_icon = "controls/pause.png" if is_playing else "controls/play.png"
+    buttons = [
+        ("controls/skipprev.png", 328, 391),
+        (play_icon, 465, 391),
+        ("controls/skipnext.png", 602, 391),
+        ("controls/mute.png", 834, 473)
+    ]
+
+    for icon_path, x, y in buttons:
+        draw_icon_button(screen, icon_path, x, y)
+
+def draw_volume_controls(screen, volume=None):
+    label_font = load_font("Inter_18pt-Bold.ttf", 11)
+    value_font = load_font("Inter_18pt-SemiBold.ttf", 15)
+
+    screen.blit(label_font.render("VOLUME", True, MUTED), (56, 491))
+
+    pygame.draw.rect(screen, SLIDER_TRACK, (156, 494, 600, 8), border_radius=4)
+
+    pygame.draw.circle(screen, SLIDER_THUMB, (443, 498), 12)
+
+    value_text = f"{volume}%" if volume is not None else "N/A"
+
+    screen.blit(value_font.render(value_text, True, MUTED), (780, 489))
+
+def draw_connection_hint(screen, connection_status):
+    hint_font = load_font("Inter_18pt-Regular.ttf", 12)
+
+    if connection_status.get("connected"):
+        hint = ""
+    else:
+        hint = "Connect to enable media controls"
+
+    screen.blit(hint_font.render(hint, True, MUTED), (48, 533))
+
+def draw_media(screen):
+    title_font = load_font("Inter_18pt-Bold.ttf", 20)
+    label_font = load_font("Inter_18pt-Bold.ttf", 11)
+    value_font = load_font("Inter_18pt-SemiBold.ttf", 18)
+
+    screen.blit(title_font.render("Media", True, WHITE), (48, 185))
+
+    screen.blit(label_font.render("ACTIVE APPLICATION", True, MUTED), (48, 224))
+
+    screen.blit(value_font.render("No active media", True, WHITE), (48, 244))
+
+    screen.blit(label_font.render("TRACK", True, MUTED), (48, 287))
+
+    screen.blit(value_font.render("N/A", True, WHITE), (48, 307))
+
+    pygame.draw.line(screen, CARD_BORDER, (48, 349), (976, 349))
+
+def draw_controls(screen, connection_status, selected_tab):
+    screen.fill(BACKGROUND)
+
+    draw_header(screen, connection_status, show_home_button=True)
+    draw_tabs(screen, selected_tab)
+
+    if selected_tab==0:
+        draw_maincard(screen)
+        draw_media(screen)
+        draw_playback_controls(screen, is_playing=True)
+        draw_volume_controls(screen)
+        draw_connection_hint(screen, connection_status)

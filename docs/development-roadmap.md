@@ -31,7 +31,7 @@ Create five main screens:
 - [ ] Controls
 - [ ] PC Status
 - [ ] Settings
-- [ ] Home (Functionality not finished)
+- [x] Home
 
 ### 6. Remote Controls
 

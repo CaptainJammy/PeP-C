@@ -172,3 +172,22 @@
 - Implement Home button navigation
 - Begin implementation of the Controls screen
 - Add launcher app-icon navigation
+
+## 12/17/2026
+- Added Controls screen to the screens registry
+- Implemented Home screen button navigation
+- Implemented launcher app-icon navigation
+- Created the controls screen layout in Pygame
+- Added four mode tabs: Media, Power, Mouse, and Keyboard
+- Created a reusable content card
+- Added the media information section
+- Replaced playback button graphics to feel more authentic
+- Implemented dynamic Play/Pause icon selection based on playback state
+- Seperated controls rendering into seperate functions
+
+### Next Steps
+- Implement volume slider interaction
+- Connect playback buttons to Windows media controls
+- Retrieve active application and track information
+- Implement Power, Mouse, and Keyboard modes
+- Add interactive tab switching and persistent selected-mode state

@@ -13,7 +13,6 @@ CARD_BORDER = (48, 69, 112)
 
 FEATURE_BACKGROUND = (16, 29, 67)
 BAR_COLOR = (52, 70, 106)
-LINE_COLOR = (48, 29, 112)
 
 SCREEN_WIDTH = 1024
 SCREEN_HEIGHT = 600
@@ -166,7 +165,7 @@ def draw_gpu_card(screen, rect, telemetry_data):
     draw_metric(screen, "Usage (%)", f"{usage_text}", rect.x + 18, rect.y + 65)
     draw_metric(screen, "Temperature", f"{temperature_text}", rect.x + 142, rect.y + 65)
 
-    pygame.draw.line(screen, LINE_COLOR, (rect.x + 18, rect.y + 126), (rect.x + 242, rect.y + 126), 1)
+    pygame.draw.line(screen, CARD_BORDER, (rect.x + 18, rect.y + 126), (rect.x + 242, rect.y + 126), 1)
 
     vram_font = get_cached_font("Inter_18pt-Regular.ttf", 10)
     vram_label = vram_font.render("VRAM USAGE", True, MUTED)
@@ -279,7 +278,7 @@ def draw_network_card(screen, rect, telemetry_data):
     screen.blit(unit_label, (rect.x + 131, rect.y + 99))
     screen.blit(unit_label, (rect.x + 131, rect.y + 179))
 
-    pygame.draw.line(screen, LINE_COLOR, (rect.x + 18, rect.y + 131), (rect.x + 240, rect.y + 131), 1)
+    pygame.draw.line(screen, CARD_BORDER, (rect.x + 18, rect.y + 131), (rect.x + 240, rect.y + 131), 1)
 
 def draw_telemetry(screen, telemetry_data, connection_status):
     screen.fill(BACKGROUND)

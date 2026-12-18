@@ -22,7 +22,7 @@ def init_ui():
 def run_ui():
     screen = init_ui()
     clock = pygame.time.Clock()
-    current_screen = "telemetry"
+    current_screen = "home"
 
     telemetry_data = worker.get_telemetry_status()
     connection_status = worker.get_connection_status()
@@ -75,6 +75,8 @@ def run_ui():
                 continue
         if current_screen == "telemetry":
             SCREENS[current_screen](screen, telemetry_data, connection_status)
+        elif current_screen == "controls":
+            SCREENS[current_screen](screen, connection_status, 0)
         else:
             SCREENS[current_screen](screen, connection_status)
         pygame.display.flip()
