@@ -3,10 +3,12 @@ import queue
 from src.network import worker
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
+from src.screens.controls import draw_controls
 
 SCREENS = {
     "home": draw_home,
     "telemetry": draw_telemetry,
+    "controls": draw_controls
 }
 
 def init_ui():

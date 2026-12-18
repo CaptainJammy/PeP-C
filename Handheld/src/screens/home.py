@@ -9,11 +9,6 @@ BACKGROUND = (10, 15, 61)
 WHITE = (241, 245, 255)
 CYAN = (34, 211, 238)
 MUTED = (170, 185, 220)
-STATUSCOLOR = {
-    "disconnected": (248, 113, 113),
-    "connected": (52, 211, 153),
-    "connecting": (251, 191, 36)
-}
 
 SCREEN_WIDTH = 1024
 
