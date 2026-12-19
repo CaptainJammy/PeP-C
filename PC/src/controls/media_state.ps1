@@ -12,18 +12,30 @@ $asTaskGeneric = (
 function Await-WinRT($operation, $resultType) {
     $method = $asTaskGeneric.MakeGenericMethod($resultType)
     $task = $method.Invoke($null, @($operation))
-    $task.Wait(-1) | Out-Null
-    return $task.Result
+    while (-not $task.IsCompleted) {
+    Start-Sleep -Milliseconds 50
+}
+
+return $task.GetAwaiter().GetResult()
 }
 
 $managerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows, ContentType=WindowsRuntime]
 
+    Write-Output "Requesting session manager..."
+
+    $manager = Await-WinRT `
+        ($managerType::RequestAsync()) `
+        $managerType
+
+    Write-Output "Session manager acquired."
+}
+catch {
+    Write-Error $_.Exception.ToString()
+    exit 1
+}
+
 while ($true) {
     try {
-        $manager = Await-WinRT `
-            ($managerType::RequestAsync()) `
-            $managerType
-
         $session = $manager.GetCurrentSession()
 
         if ($null -eq $session) {
@@ -38,6 +50,6 @@ while ($true) {
         Write-Output "Unavailable"
     }
 
-    Start-Sleep -Seconds 0.35
+    Start-Sleep -Milliseconds 350
 }
 
