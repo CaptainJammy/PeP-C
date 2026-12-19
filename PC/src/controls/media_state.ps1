@@ -21,6 +21,7 @@ return $task.GetAwaiter().GetResult()
 
 $managerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows, ContentType=WindowsRuntime]
 
+try {
     Write-Output "Requesting session manager..."
 
     $manager = Await-WinRT `
