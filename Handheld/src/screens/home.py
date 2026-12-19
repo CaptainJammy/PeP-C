@@ -1,5 +1,4 @@
 import pygame
-from src.assets import load_image
 from src.components.app_tile import draw_app_tile, get_app_tile_rect
 from src.app_registry import APPS
 from src.components.launcher_state import LauncherState

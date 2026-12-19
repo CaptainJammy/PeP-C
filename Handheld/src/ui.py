@@ -3,7 +3,8 @@ import queue
 from src.network import worker
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
-from src.screens.controls import draw_controls
+from src.screens.controls import draw_controls, handle_playback_click
+
 
 SCREENS = {
     "home": draw_home,
@@ -32,7 +33,7 @@ def run_ui():
     while running:
         while True:
             try:
-                message = worker.message_queue.get_nowait()
+                message = worker.telemetry_queue.get_nowait()
             except queue.Empty:
                 break
 
@@ -55,6 +56,8 @@ def run_ui():
                     if 24 <= mouse_x <= 136 and 24 <= mouse_y <= 72:
                         current_screen = "home"
                         continue
+                    if current_screen =="controls" and event.button == 1:
+                        handle_playback_click(event.pos)
                 
                 if current_screen == "home":
                     handle_home_mouse_down(event)
@@ -67,11 +70,12 @@ def run_ui():
                     handle_home_swipe(event)
 
             elif event.type == pygame.MOUSEBUTTONUP:
-                handle_home_mouse_up(event)
-                selected_app = handle_home_release(event)
+                if current_screen == "home":
+                    handle_home_mouse_up(event)
+                    selected_app = handle_home_release(event)
 
-                if selected_app is not None:
-                    current_screen = str(selected_app)
+                    if selected_app is not None:
+                        current_screen = str(selected_app)
                 continue
         if current_screen == "telemetry":
             SCREENS[current_screen](screen, telemetry_data, connection_status)

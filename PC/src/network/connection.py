@@ -1,7 +1,8 @@
 import logging
 import json
-from ..telemetry import get_telemetry
 import socket
+from ..telemetry import get_telemetry
+from ..controls.media import play_pause, previous_track, next_track, mute
 
 def create_response(message_type, request_id, payload=None):
     if payload is None:
@@ -27,12 +28,20 @@ def handle_get_telemetry(payload):
 
 handlers = {
     "ping": handle_ping,
-    "get_telemetry": handle_get_telemetry
+    "get_telemetry": handle_get_telemetry,
+    "media_play_pause": play_pause,
+    "media_previous": previous_track,
+    "media_next": next_track,
+    "media_mute": mute
 }
 
 response_types = {
     "ping": "pong",
-    "get_telemetry": "telemetry"
+    "get_telemetry": "telemetry",
+    "media_play_pause": "success",
+    "media_previous": "success",
+    "media_next": "success",
+    "media_mute": "success"
 }
 
 

@@ -1,6 +1,8 @@
 import pygame
+import logging
 from src.components.header import draw_header
 from src.assets import load_font, load_image
+from src.network.worker import queue_command
 
 BACKGROUND = (10, 15, 61)
 
@@ -123,3 +125,22 @@ def draw_controls(screen, connection_status, selected_tab):
         draw_playback_controls(screen, is_playing=True)
         draw_volume_controls(screen)
         draw_connection_hint(screen, connection_status)
+
+def handle_media_command(command):
+    success = queue_command(command)
+
+    if not success:
+        logging.warning("Unable to send media command: PC disconnected")
+
+def handle_playback_click(position):
+    buttons = [
+        (pygame.Rect(328, 391, 45, 45), "media_previous"),
+        (pygame.Rect(465, 391, 45, 45), "media_play_pause"),
+        (pygame.Rect(602, 391, 45, 45), "media_next"),
+        (pygame.Rect(834, 473, 45, 45), "media_mute")
+    ]
+
+    for rect, command in buttons:
+        if rect.collidepoint(position):
+            handle_media_command(command)
+            return

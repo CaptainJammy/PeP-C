@@ -21,11 +21,33 @@ telemetry_status = {
     "available": False,
 }
 
-message_queue = queue.Queue()
+telemetry_queue = queue.Queue()
+command_queue = queue.Queue()
 
 shutdown_event = threading.Event()
 
 state_lock = threading.Lock()
+
+def queue_command(message_type, payload=None):
+    if not isinstance(message_type, str) or not message_type.strip():
+        raise ValueError ("Message type must be a nonempty string")
+
+    if payload is None:
+        payload = {}
+
+    if not isinstance(payload, dict):
+        raise TypeError("Payload must be a dictionary")
+
+    with state_lock:
+        if not connection_status["connected"]:
+            return False
+
+    command_queue.put({
+        "type": message_type,
+        "payload": payload
+    })
+
+    return True
 
 def get_telemetry_status():
     with state_lock:
@@ -58,21 +80,49 @@ def network_worker(host, port):
                 logging.info("Connected to PC.")
 
                 last_telemetry_request = 0
+                last_ping = 0
 
                 while not shutdown_event.is_set():
-                    response = send_request(socket_client, "ping", timeout=5)
-
-                    if response.get("type") != "pong":
-                        raise ConnectionError("Unexpected ping response.")
-
-                    pc_name = response.get("payload", {}).get("pc_name")
-
-                    if isinstance(pc_name, str) and pc_name.strip():
-                        with state_lock:
-                            connection_status["pc_name"] = pc_name
-                    logging.info("PC connection healthy")
-
                     current_time = time.monotonic()
+
+                    if current_time - last_ping >= 2:
+                        response = send_request(socket_client, "ping", timeout=5)
+
+                        if response.get("type") != "pong":
+                            raise ConnectionError("Unexpected ping response.")
+
+                        last_ping = time.monotonic()
+
+                        pc_name = response.get("payload", {}).get("pc_name")
+
+                        if isinstance(pc_name, str) and pc_name.strip():
+                            with state_lock:
+                                connection_status["pc_name"] = pc_name
+                        logging.info("PC connection healthy")
+
+                    while True:
+                        try:
+                            command = command_queue.get_nowait()
+                        except queue.Empty:
+                            break
+
+                        try:
+                            response = send_request(
+                                socket_client,
+                                command["type"],
+                                command["payload"],
+                                timeout=5
+                            )
+
+                            if response.get("type") == "error":
+                                logging.warning("PC rejected command %s", response.get("payload", {}))
+
+                            else:
+                                logging.info("Command %s processed", command["type"])
+
+                        except (OSError, ValueError) as e:
+                            logging.warning("Command failed: %s", e)
+                            raise
 
                     if current_time - last_telemetry_request >= 5:
                         last_telemetry_request = current_time
@@ -87,14 +137,14 @@ def network_worker(host, port):
                                 telemetry_status["last_updated"] = time.time()
                                 telemetry_status["available"] = True
 
-                            message_queue.put({
+                            telemetry_queue.put({
                                 "type": "telemetry_update",
                                 "payload": get_telemetry_status()
                             })
                         else:
                             logging.warning("Recieved unexpected telemetry response")
 
-                    shutdown_event.wait(2)
+                    shutdown_event.wait(0.1)
 
             except OSError as e:
                 with state_lock:
