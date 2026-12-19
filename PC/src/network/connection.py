@@ -2,7 +2,7 @@ import logging
 import json
 import socket
 from ..telemetry import get_cached_telemetry
-from ..controls.media import play_pause, previous_track, next_track, mute
+from ..controls.media import play_pause, previous_track, next_track, mute, get_volume, set_volume
 
 def create_response(message_type, request_id, payload=None):
     if payload is None:
@@ -26,13 +26,18 @@ def handle_ping(payload):
 def handle_get_telemetry(payload):
     return get_cached_telemetry()
 
+def handle_get_volume(payload):
+    return {"volume": get_volume()}
+
 handlers = {
     "ping": handle_ping,
     "get_telemetry": handle_get_telemetry,
     "media_play_pause": play_pause,
     "media_previous": previous_track,
     "media_next": next_track,
-    "media_mute": mute
+    "media_mute": mute,
+    "get_volume": handle_get_volume,
+    "set_volume": set_volume
 }
 
 response_types = {
@@ -41,7 +46,9 @@ response_types = {
     "media_play_pause": "success",
     "media_previous": "success",
     "media_next": "success",
-    "media_mute": "success"
+    "media_mute": "success",
+    "get_volume": "volume",
+    "set_volume": "success"
 }
 
 

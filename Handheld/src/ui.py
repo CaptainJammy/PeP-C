@@ -3,7 +3,7 @@ import queue
 from src.network import worker
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
-from src.screens.controls import draw_controls, handle_playback_click
+from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update
 
 
 SCREENS = {
@@ -27,6 +27,7 @@ def run_ui():
 
     telemetry_data = worker.get_telemetry_status()
     connection_status = worker.get_connection_status()
+    volume = None
 
     running = True
 
@@ -40,6 +41,18 @@ def run_ui():
             if message.get("type") == "telemetry_update":
                 telemetry_data = message.get("payload", {})
                 record_cpu_reading(telemetry_data)
+
+        while True:
+            try:
+                message = worker.volume_queue.get_nowait()
+            except queue.Empty:
+                break
+
+            volume = message.get("volume")
+
+            if is_volume_waiting_for_update():
+                clear_volume_preview()
+                reset_volume_waiting_for_update()
 
         connection_status = worker.get_connection_status()
         for event in pygame.event.get():
@@ -58,16 +71,21 @@ def run_ui():
                         continue
                     if current_screen =="controls" and event.button == 1:
                         handle_playback_click(event.pos)
+                        handle_volume_mouse_down(event.pos)
                 
                 if current_screen == "home":
                     handle_home_mouse_down(event)
                     handle_home_press(event)
 
             elif event.type == pygame.MOUSEMOTION:
-                handle_home_mouse_motion(event)
+                if current_screen == "home":
+                    handle_home_mouse_motion(event)
 
-                if event.buttons[0]:
-                    handle_home_swipe(event)
+                    if event.buttons[0]:
+                        handle_home_swipe(event)
+                elif current_screen == "controls":
+                    handle_volume_mouse_motion(event.pos)
+                    pass
 
             elif event.type == pygame.MOUSEBUTTONUP:
                 if current_screen == "home":
@@ -76,11 +94,14 @@ def run_ui():
 
                     if selected_app is not None:
                         current_screen = str(selected_app)
+                elif current_screen == "controls" and event.button == 1:
+                    handle_volume_mouse_up(event.pos)
+                    pass
                 continue
         if current_screen == "telemetry":
             SCREENS[current_screen](screen, telemetry_data, connection_status)
         elif current_screen == "controls":
-            SCREENS[current_screen](screen, connection_status, 0)
+            SCREENS[current_screen](screen, connection_status, 0, volume)
         else:
             SCREENS[current_screen](screen, connection_status)
         pygame.display.flip()

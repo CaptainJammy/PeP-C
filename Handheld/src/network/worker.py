@@ -23,6 +23,7 @@ telemetry_status = {
 
 telemetry_queue = queue.Queue()
 command_queue = queue.Queue()
+volume_queue = queue.Queue()
 
 shutdown_event = threading.Event()
 
@@ -79,6 +80,11 @@ def network_worker(host, port):
 
                 logging.info("Connected to PC.")
 
+                command_queue.put({
+                    "type": "get_volume",
+                    "payload": {}
+                })
+
                 last_telemetry_request = 0
                 last_ping = 0
 
@@ -119,6 +125,21 @@ def network_worker(host, port):
 
                             else:
                                 logging.info("Command %s processed", command["type"])
+
+                                if command["type"] == "get_volume":
+                                    if response.get("type") == "volume":
+                                        volume_queue.put(response.get("payload", {}))
+                                    else:
+                                        logging.warning("Unexpected volume response")
+
+                                elif command["type"] == "set_volume":
+                                    if response.get("type") == "success":
+                                        command_queue.put({
+                                            "type": "get_volume",
+                                            "payload": {}
+                                        })
+                                    else:
+                                        logging.warning("Unexpected volume set response")
 
                         except (OSError, ValueError) as e:
                             logging.warning("Command failed: %s", e)

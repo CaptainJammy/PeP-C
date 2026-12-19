@@ -22,6 +22,11 @@ WHITE = (241, 245, 255)
 CYAN = (34, 211, 238)
 MUTED = (170, 185, 220)
 
+volume_dragging = False
+volume_preview = None
+volume_waiting_for_update = False
+
+
 def draw_tabs(screen, selected_tab):
     tabs = ["Media", "Power", "Mouse", "Keyboard"]
 
@@ -80,9 +85,16 @@ def draw_volume_controls(screen, volume=None):
 
     pygame.draw.rect(screen, SLIDER_TRACK, (156, 494, 600, 8), border_radius=4)
 
-    pygame.draw.circle(screen, SLIDER_THUMB, (443, 498), 12)
+    displayed_volume = volume_preview if volume_preview is not None else volume
 
-    value_text = f"{volume}%" if volume is not None else "N/A"
+    if displayed_volume is not None:
+        thumb_x = 156 + round(displayed_volume / 100 * 600)
+        value_text = f"{displayed_volume}"
+    else:
+        thumb_x = 458
+        value_text = "N/A"
+
+    pygame.draw.circle(screen, SLIDER_THUMB, (thumb_x, 498), 12)
 
     screen.blit(value_font.render(value_text, True, MUTED), (780, 489))
 
@@ -113,7 +125,7 @@ def draw_media(screen):
 
     pygame.draw.line(screen, CARD_BORDER, (48, 349), (976, 349))
 
-def draw_controls(screen, connection_status, selected_tab):
+def draw_controls(screen, connection_status, selected_tab, volume):
     screen.fill(BACKGROUND)
 
     draw_header(screen, connection_status, show_home_button=True)
@@ -123,7 +135,7 @@ def draw_controls(screen, connection_status, selected_tab):
         draw_maincard(screen)
         draw_media(screen)
         draw_playback_controls(screen, is_playing=True)
-        draw_volume_controls(screen)
+        draw_volume_controls(screen, volume)
         draw_connection_hint(screen, connection_status)
 
 def handle_media_command(command):
@@ -144,3 +156,61 @@ def handle_playback_click(position):
         if rect.collidepoint(position):
             handle_media_command(command)
             return
+
+def get_volume_from_position(x):
+    slider_start = 156
+    slider_width = 600
+
+    position = max(slider_start, min(x, slider_start + slider_width))
+
+    volume = (position - slider_start) / slider_width * 100
+
+    return round(volume)
+
+def handle_volume_mouse_down(position):
+    global volume_dragging, volume_preview
+
+    x, y = position
+
+    if 156 <= x <= 756 and 480 <= y <= 516:
+        volume_dragging = True
+        volume_preview = get_volume_from_position(x)
+
+def handle_volume_mouse_motion(position):
+    global volume_preview
+
+    if not volume_dragging:
+        return
+
+    x, y = position
+    volume_preview = get_volume_from_position(x)
+
+def handle_volume_mouse_up(position):
+    global volume_preview, volume_dragging, volume_waiting_for_update
+
+    if not volume_dragging:
+        return
+
+    x, y = position
+    volume_preview = get_volume_from_position(x)
+    volume = volume_preview
+
+    volume_dragging = False
+
+    if volume is not None:
+        volume_waiting_for_update = True
+        success = queue_command("set_volume", {"volume": volume})
+
+        if not success:
+            logging.warning("Unable to set volume: PC disconnected")
+
+def clear_volume_preview():
+    global volume_preview
+    volume_preview = None
+
+def is_volume_waiting_for_update():
+    return volume_waiting_for_update
+
+def reset_volume_waiting_for_update():
+    global volume_waiting_for_update
+    volume_waiting_for_update = False

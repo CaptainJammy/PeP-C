@@ -1,6 +1,8 @@
 import ctypes
 import time
 import logging
+from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
+from comtypes import CLSCTX_ALL
 
 VK_MEDIA_PLAY_PAUSE = 0xB3
 VK_MEDIA_PREV_TRACK = 0xB1
@@ -30,4 +32,27 @@ def next_track(payload):
 
 def mute(payload):
     send_media_key(VK_VOLUME_MUTE)
+    return {}
+
+def get_volume():
+    devices = AudioUtilities.GetSpeakers()
+    volume_control = devices.EndpointVolume
+
+    volume = volume_control.GetMasterVolumeLevelScalar()
+    return round(volume*100)
+
+def set_volume(payload):
+    volume = payload.get("volume")
+
+    if isinstance(volume, bool) or not isinstance(volume, int):
+        raise ValueError("Volume must be an integer")
+
+    if not 0<= volume <= 100:
+        raise ValueError("Volume must be between 0 and 100")
+
+    devices = AudioUtilities.GetSpeakers()
+    volume_control = devices.EndpointVolume
+
+    volume_control.SetMasterVolumeLevelScalar(volume / 100, None)
+
     return {}
