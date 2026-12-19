@@ -28,6 +28,10 @@ def run_ui():
     telemetry_data = worker.get_telemetry_status()
     connection_status = worker.get_connection_status()
     volume = None
+    media_state = {
+        "playback": "Unavailable",
+        "muted": None
+    }
 
     running = True
 
@@ -53,6 +57,14 @@ def run_ui():
             if is_volume_waiting_for_update():
                 clear_volume_preview()
                 reset_volume_waiting_for_update()
+
+        while True:
+            try:
+                message = worker.media_state_queue.get_nowait()
+            except queue.Empty:
+                break
+
+            media_state.update(message)
 
         connection_status = worker.get_connection_status()
         for event in pygame.event.get():
@@ -101,7 +113,7 @@ def run_ui():
         if current_screen == "telemetry":
             SCREENS[current_screen](screen, telemetry_data, connection_status)
         elif current_screen == "controls":
-            SCREENS[current_screen](screen, connection_status, 0, volume)
+            SCREENS[current_screen](screen, connection_status, 0, volume, media_state)
         else:
             SCREENS[current_screen](screen, connection_status)
         pygame.display.flip()

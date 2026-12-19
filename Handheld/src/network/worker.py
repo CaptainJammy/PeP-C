@@ -24,6 +24,7 @@ telemetry_status = {
 telemetry_queue = queue.Queue()
 command_queue = queue.Queue()
 volume_queue = queue.Queue()
+media_state_queue = queue.Queue()
 
 shutdown_event = threading.Event()
 
@@ -87,6 +88,7 @@ def network_worker(host, port):
 
                 last_telemetry_request = 0
                 last_ping = 0
+                last_media_state_request = 0
 
                 while not shutdown_event.is_set():
                     current_time = time.monotonic()
@@ -140,6 +142,11 @@ def network_worker(host, port):
                                         })
                                     else:
                                         logging.warning("Unexpected volume set response")
+                                elif command["type"] == "get_media_state":
+                                    if response.get("type") == "media_state":
+                                        media_state_queue.put(response.get("payload", {}))
+                                    else:
+                                        logging.warning("Unexpected media state response")
 
                         except (OSError, ValueError) as e:
                             logging.warning("Command failed: %s", e)
@@ -164,6 +171,14 @@ def network_worker(host, port):
                             })
                         else:
                             logging.warning("Recieved unexpected telemetry response")
+
+                    if current_time - last_media_state_request >= 0.35:
+                        last_media_state_request = current_time
+
+                        command_queue.put({
+                            "type": "get_media_state",
+                            "payload": {}
+                        })
 
                     shutdown_event.wait(0.1)
 

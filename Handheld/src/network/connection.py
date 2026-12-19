@@ -8,7 +8,8 @@ expected_response_type = {
     "ping": "pong",
     "get_telemetry": "telemetry",
     "get_volume": "volume",
-    "set_volume": "success"
+    "set_volume": "success",
+    "get_media_state": "media_state"
 }
 
 def create_message(message_type, payload=None):

@@ -26,6 +26,9 @@ volume_dragging = False
 volume_preview = None
 volume_waiting_for_update = False
 
+playback_state = "Unavailable"
+muted_state = None
+
 
 def draw_tabs(screen, selected_tab):
     tabs = ["Media", "Power", "Mouse", "Keyboard"]
@@ -61,17 +64,21 @@ def draw_maincard(screen):
 
 def draw_icon_button(screen, icon_path, x, y):
     icon = load_image(icon_path)
-    icon = pygame.transform.smoothscale(icon, (45, 45))
+    if not (icon_path == "controls/mute.png" or icon_path == "controls/unmute.png"):
+        icon = pygame.transform.smoothscale(icon, (45, 45))
+    else:
+        icon = pygame.transform.smoothscale(icon, (62, 62))
 
     screen.blit(icon, (x,y))
 
-def draw_playback_controls(screen, is_playing):
+def draw_playback_controls(screen, is_playing, is_muted):
     play_icon = "controls/pause.png" if is_playing else "controls/play.png"
+    mute_icon = "controls/mute.png" if is_muted else "controls/unmute.png"
     buttons = [
         ("controls/skipprev.png", 328, 391),
         (play_icon, 465, 391),
         ("controls/skipnext.png", 602, 391),
-        ("controls/mute.png", 834, 473)
+        (mute_icon, 856, 456)
     ]
 
     for icon_path, x, y in buttons:
@@ -125,7 +132,7 @@ def draw_media(screen):
 
     pygame.draw.line(screen, CARD_BORDER, (48, 349), (976, 349))
 
-def draw_controls(screen, connection_status, selected_tab, volume):
+def draw_controls(screen, connection_status, selected_tab, volume, media_state):
     screen.fill(BACKGROUND)
 
     draw_header(screen, connection_status, show_home_button=True)
@@ -134,7 +141,7 @@ def draw_controls(screen, connection_status, selected_tab, volume):
     if selected_tab==0:
         draw_maincard(screen)
         draw_media(screen)
-        draw_playback_controls(screen, is_playing=True)
+        draw_playback_controls(screen, media_state.get("playback") == "Playing", bool(media_state.get("muted")))
         draw_volume_controls(screen, volume)
         draw_connection_hint(screen, connection_status)
 
@@ -149,7 +156,7 @@ def handle_playback_click(position):
         (pygame.Rect(328, 391, 45, 45), "media_previous"),
         (pygame.Rect(465, 391, 45, 45), "media_play_pause"),
         (pygame.Rect(602, 391, 45, 45), "media_next"),
-        (pygame.Rect(834, 473, 45, 45), "media_mute")
+        (pygame.Rect(856, 456, 62, 62), "media_mute")
     ]
 
     for rect, command in buttons:

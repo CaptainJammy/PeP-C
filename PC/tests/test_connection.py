@@ -176,3 +176,21 @@ def test_process_message_get_cpu_exception():
         assert payload.get("code") == "INTERNAL_ERROR"
         assert payload.get("error") is True
         assert isinstance(payload.get("description"), str)
+
+@patch("src.network.connection.media.get_mute_state", return_value=False)
+def test_process_message_get_media_state(mock_mute):
+    message = {
+        "type": "get_media_state",
+        "id": 1,
+        "payload": {}
+    }
+
+    with patch("src.network.connection.media.media_state", "Playing"):
+        response = process_message(message)
+
+    assert response.get("type") == "media_state"
+    assert response.get("id") == 1
+    assert response.get("payload") == {
+        "playback": "Playing",
+        "muted": False
+    }

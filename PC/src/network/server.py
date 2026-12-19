@@ -4,6 +4,7 @@ import json
 import threading
 from .connection import parse_message, process_message
 from ..telemetry import telemetry_worker, telemetry_stop_event
+from ..controls.media import start_media_state_monitor, start_media_state_reader
 
 host_target = '0.0.0.0'
 host_port = 8765
@@ -83,6 +84,7 @@ def handle_client(client_socket, client_address, stop_event):
 def start_server(startup_event, startup_error, stop_event, server_state, server_lock):
     server_socket = None
     telemetry_thread = None
+    media_state_thread = None
     try:
         try: #Startup phase
             server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -101,6 +103,17 @@ def start_server(startup_event, startup_error, stop_event, server_state, server_
             )
 
             telemetry_thread.start()
+
+            start_media_state_monitor()
+
+            media_state_thread = threading.Thread(
+                target=start_media_state_reader,
+                name="MediaStateReader",
+                daemon=True
+            )
+
+            media_state_thread.start()
+
         except Exception as e:
             logging.exception("Error starting server: %s", e)
             startup_error["exception"] = e
@@ -127,6 +140,13 @@ def start_server(startup_event, startup_error, stop_event, server_state, server_
         finally:
             logging.info("Server is shutting down.")
     finally:
+        from ..controls import media
+
+        if media.powershell_process is not None:
+            media.powershell_process.terminate()
+            media.powershell_process.wait(timeout=5)
+            logging.info("Media state monitor stopped")
+        
         telemetry_stop_event.set()
 
         if telemetry_thread is not None:
