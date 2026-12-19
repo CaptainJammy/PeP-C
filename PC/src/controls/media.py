@@ -5,6 +5,7 @@ from pycaw.pycaw import AudioUtilities
 import subprocess
 from pathlib import Path
 import threading
+import json
 
 VK_MEDIA_PLAY_PAUSE = 0xB3
 VK_MEDIA_PREV_TRACK = 0xB1
@@ -14,7 +15,14 @@ VK_VOLUME_MUTE = 0xAD
 SCRIPT_PATH = Path(__file__).with_name("media_state.ps1")
 
 powershell_process = None
-media_state = "Unavailable"
+media_state = {
+    "playback": "Unavailable",
+    "app_id": None,
+    "app_name": None,
+    "title": None,
+    "artist": None,
+    "album": None
+}
 
 def send_media_key(keycode):
     KEYEVENTF_KEYUP = 0x0002
@@ -94,10 +102,14 @@ def read_media_state():
         if not output:
             continue
 
-        state = output.strip()
+        try:
+            state = json.loads(output.strip())
 
-        if state in ("Playing", "Paused", "NoSession", "Unavailable"):
-            media_state = state
+            if isinstance(state, dict):
+                media_state.update(state)
+
+        except json.JSONDecodeError:
+            logging.warning("Invalid media state JSON recieved")
 
 def start_media_state_reader():
     reader_thread = threading.Thread(

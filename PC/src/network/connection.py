@@ -31,7 +31,7 @@ def handle_get_volume(payload):
 
 def handle_get_media_state(payload):
     return {
-        "playback": media.media_state,
+        **media.media_state,
         "muted":media.get_mute_state()
     }
 

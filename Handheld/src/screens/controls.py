@@ -115,20 +115,27 @@ def draw_connection_hint(screen, connection_status):
 
     screen.blit(hint_font.render(hint, True, MUTED), (48, 533))
 
-def draw_media(screen):
+def draw_media(screen, media_state):
     title_font = load_font("Inter_18pt-Bold.ttf", 20)
     label_font = load_font("Inter_18pt-Bold.ttf", 11)
     value_font = load_font("Inter_18pt-SemiBold.ttf", 18)
+
+    app_name = media_state.get("app_name") or "No active media"
+    track_title = media_state.get("title") or "N/A"
+    artist = media_state.get("artist")
+    full_track_text = f"{track_title} - {artist}" if artist else track_title
+
+    track_text = (full_track_text[:57] + "..." if len(full_track_text) > 60 else full_track_text)
 
     screen.blit(title_font.render("Media", True, WHITE), (48, 185))
 
     screen.blit(label_font.render("ACTIVE APPLICATION", True, MUTED), (48, 224))
 
-    screen.blit(value_font.render("No active media", True, WHITE), (48, 244))
+    screen.blit(value_font.render(app_name, True, WHITE), (48, 244))
 
     screen.blit(label_font.render("TRACK", True, MUTED), (48, 287))
 
-    screen.blit(value_font.render("N/A", True, WHITE), (48, 307))
+    screen.blit(value_font.render(track_text, True, WHITE), (48, 307))
 
     pygame.draw.line(screen, CARD_BORDER, (48, 349), (976, 349))
 
@@ -140,7 +147,7 @@ def draw_controls(screen, connection_status, selected_tab, volume, media_state):
 
     if selected_tab==0:
         draw_maincard(screen)
-        draw_media(screen)
+        draw_media(screen, media_state)
         draw_playback_controls(screen, media_state.get("playback") == "Playing", bool(media_state.get("muted")))
         draw_volume_controls(screen, volume)
         draw_connection_hint(screen, connection_status)

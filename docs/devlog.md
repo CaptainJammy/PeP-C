@@ -206,6 +206,10 @@
 - Implemented background telemetry collection and caching
 - Configured telemetry to refresh every 5 seconds, allowing network requests to retrive cached sata instead of waiting for synchronous hardware readings
 - Added clean background worker shutdown
+- Extended windows media-state monitor to retreive the active application, track title, and artist using Windows media session APIs
+- Added friendly application names for Spotify, Google Chrome, Microsoft Edge, and Mozilla Firefox, with application id fallback
+- Seperated metadata refreshes from playback-state polling (2s vs. 350ms)
+- Implemented 60-character text truncation with an ellipsis to prevent long track information from overflowing the display
 
 ### Today's Tests
 - Verified remote play/pause functionality
@@ -216,8 +220,8 @@
 - Adjusted slider to no longer bounce between previous and new value on input
 - Verified mute-state detection
 - Verified background telemetry caching and confirmed telemetry requests return cached data
+- Verified metadate retrieval from Spotify and Google Chrome
+- Confirmed application name, track title, and artist display correctly
 
 ### Next Steps
-- Display active media application and current track information
-- Improve unavailable media session handling
 - Begin implementation of power controls and likely mouse controls if time allows

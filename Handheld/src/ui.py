@@ -30,7 +30,12 @@ def run_ui():
     volume = None
     media_state = {
         "playback": "Unavailable",
-        "muted": None
+        "muted": None,
+        "app_id": None,
+        "app_name": None,
+        "title": None,
+        "artist": None,
+        "album": None
     }
 
     running = True
@@ -65,6 +70,7 @@ def run_ui():
                 break
 
             media_state.update(message)
+            
 
         connection_status = worker.get_connection_status()
         for event in pygame.event.get():
