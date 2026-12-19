@@ -2,9 +2,46 @@ import psutil
 import json
 import time
 import urllib.request
+import threading
+import copy
+import logging
 
 previous_network_stats = None
 previous_network_time = None
+
+telemetry_lock = threading.Lock()
+telemetry_stop_event = threading.Event()
+
+telemetry_cache = {
+    "cpu": {
+        "usage": None,
+        "temperature": None
+    },
+    "memory": {
+        "usage": None,
+        "used": None,
+        "total": None
+    },
+    "gpu": {
+        "usage": None,
+        "temperature": None,
+        "vram_used": None,
+        "vram_total": None
+    },
+    "storage": {
+        "C": {
+            "used": None,
+            "total": None,
+            "usage": None
+        },
+        "D": {
+                "used": None,
+                "total": None,
+                "usage": None
+            }
+    },
+    "network": {}
+}
 
 
 def get_lhm_sensors(sensor_ids):
@@ -137,6 +174,33 @@ def get_telemetry():
         "storage": storage_dict,
         "network": network_dict
     }
-    print("Storage:", storage_dict)
     return telemetry_data
-    
+
+def update_telemetry_cache():
+    global telemetry_cache
+
+    try:
+        telemetry_data = get_telemetry()
+
+        with telemetry_lock:
+            telemetry_cache = telemetry_data
+
+        return True
+
+    except Exception:
+        logging.exception("Telemetry collection failed")
+        return False
+
+def get_cached_telemetry():
+    with telemetry_lock:
+        return copy.deepcopy(telemetry_cache)
+
+def telemetry_worker():
+    logging.info("Telemetry worker started")
+
+    while not telemetry_stop_event.is_set():
+        update_telemetry_cache()
+
+        telemetry_stop_event.wait(5)
+
+    logging.info("Telemetry worker stopped")

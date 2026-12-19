@@ -9,14 +9,11 @@ VK_VOLUME_MUTE = 0xAD
 
 
 def send_media_key(keycode):
-    start = time.perf_counter()
-
     KEYEVENTF_KEYUP = 0x0002
 
     ctypes.windll.user32.keybd_event(keycode, 0, 0, 0)
     ctypes.windll.user32.keybd_event(keycode, 0, KEYEVENTF_KEYUP, 0)
 
-    logging.info("Media key execution: %s.6f seconds", time.perf_counter() - start)
 
 
 def play_pause(payload):

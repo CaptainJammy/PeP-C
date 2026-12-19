@@ -1,7 +1,9 @@
 import socket
 import logging
 import json
+import threading
 from .connection import parse_message, process_message
+from ..telemetry import telemetry_worker, telemetry_stop_event
 
 host_target = '0.0.0.0'
 host_port = 8765
@@ -80,6 +82,7 @@ def handle_client(client_socket, client_address, stop_event):
 
 def start_server(startup_event, startup_error, stop_event, server_state, server_lock):
     server_socket = None
+    telemetry_thread = None
     try:
         try: #Startup phase
             server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -88,6 +91,16 @@ def start_server(startup_event, startup_error, stop_event, server_state, server_
             server_socket.listen(5)
             server_socket.settimeout(0.5)  # Set a timeout for the accept call to allow periodic checks for stop_event
             startup_event.set()  # Signal that the server has started successfully
+
+            telemetry_stop_event.clear()
+
+            telemetry_thread = threading.Thread(
+                target=telemetry_worker,
+                name="TelemetryWorker",
+                daemon=True
+            )
+
+            telemetry_thread.start()
         except Exception as e:
             logging.exception("Error starting server: %s", e)
             startup_error["exception"] = e
@@ -114,6 +127,11 @@ def start_server(startup_event, startup_error, stop_event, server_state, server_
         finally:
             logging.info("Server is shutting down.")
     finally:
+        telemetry_stop_event.set()
+
+        if telemetry_thread is not None:
+            telemetry_thread.join(timeout=10)
+
         if server_socket is not None:
             server_socket.close()
             logging.info("Server has been shut down.")

@@ -1,7 +1,7 @@
 import logging
 import json
 import socket
-from ..telemetry import get_telemetry
+from ..telemetry import get_cached_telemetry
 from ..controls.media import play_pause, previous_track, next_track, mute
 
 def create_response(message_type, request_id, payload=None):
@@ -24,7 +24,7 @@ def handle_ping(payload):
     return {"pc_name": socket.gethostname()}
 
 def handle_get_telemetry(payload):
-    return get_telemetry()
+    return get_cached_telemetry()
 
 handlers = {
     "ping": handle_ping,
