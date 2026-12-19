@@ -191,3 +191,33 @@
 - Retrieve active application and track information
 - Implement Power, Mouse, and Keyboard modes
 - Add interactive tab switching and persistent selected-mode state
+
+## 12/19/2026
+
+- Implented remote play/pause, previous track, next track, and mute controls using Windows media key events
+- Added a Windows Global System Media Transport Controls monitor to detect playback state
+- Implemented mute-state detection via Windows audio endpoint
+- Created a network endpoint to transmit playback and mute status to the handheld
+- Updated the UI to dynamically switch play/pause and mute/unmute icons based on the PC's actual state
+- Added periodic state polling at 0.35s intervals (a personal preference based on testing), allowing changes made directly in Windows to appear on the handheld
+- Implemented PC-side volume retreival and adjustment
+- Added a draggable volume slider to the handheld
+- Configured the handheld to retrieve the current volume upon connection and refresh it after adjustments
+- Implemented background telemetry collection and caching
+- Configured telemetry to refresh every 5 seconds, allowing network requests to retrive cached sata instead of waiting for synchronous hardware readings
+- Added clean background worker shutdown
+
+### Today's Tests
+- Verified remote play/pause functionality
+- Verified previous track and next track commands
+- Verified remote mute functionality
+- Verified volume retrieval when connecting to the PC
+- Verified volume adjustments through the handheld slider
+- Adjusted slider to no longer bounce between previous and new value on input
+- Verified mute-state detection
+- Verified background telemetry caching and confirmed telemetry requests return cached data
+
+### Next Steps
+- Display active media application and current track information
+- Improve unavailable media session handling
+- Begin implementation of power controls and likely mouse controls if time allows
