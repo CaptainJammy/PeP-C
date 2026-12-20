@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from pathlib import Path
 
 def load_config():
@@ -10,7 +11,8 @@ def load_config():
     "log_level": "INFO",
     "pc": {
         "host": "192.168.1.201",
-        "port": 8765
+        "port": 8765,
+        "mac_address": None
     }
 }
 
@@ -72,6 +74,14 @@ def initialize():
         port = pc.get("port")
         if not isinstance(port, int) or isinstance(port,bool) or not 1<= port <= 65535:
             raise ValueError("'port' must be an integer between 1 and 65535.")
+
+        mac_address = pc.get("mac_address")
+        if mac_address is not None:
+            if not isinstance(mac_address, str):
+                raise ValueError("'mac_address' must be a string or null")
+            mac_address = mac_address.strip()
+            if not re.fullmatch(r"[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}", mac_address):
+                raise ValueError("'mac_address' must be a valid MAC address.")
 
         level = getattr(logging, log_level.upper(), None)
 

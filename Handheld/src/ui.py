@@ -3,7 +3,7 @@ import queue
 from src.network import worker
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
-from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update
+from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update, handle_tab_click
 
 
 SCREENS = {
@@ -20,10 +20,11 @@ def init_ui():
 
     return screen
 
-def run_ui():
+def run_ui(config):
     screen = init_ui()
     clock = pygame.time.Clock()
     current_screen = "home"
+    selected_tab = 0
 
     telemetry_data = worker.get_telemetry_status()
     connection_status = worker.get_connection_status()
@@ -88,8 +89,18 @@ def run_ui():
                         current_screen = "home"
                         continue
                     if current_screen =="controls" and event.button == 1:
-                        handle_playback_click(event.pos)
-                        handle_volume_mouse_down(event.pos)
+                        tab = handle_tab_click(event.pos)
+
+                        if tab is not None:
+                            selected_tab = tab
+                            continue
+
+                        if selected_tab == 0:
+                            handle_playback_click(event.pos)
+                            handle_volume_mouse_down(event.pos)
+
+                        if selected_tab == 1:
+                            pass
                 
                 if current_screen == "home":
                     handle_home_mouse_down(event)
@@ -119,7 +130,7 @@ def run_ui():
         if current_screen == "telemetry":
             SCREENS[current_screen](screen, telemetry_data, connection_status)
         elif current_screen == "controls":
-            SCREENS[current_screen](screen, connection_status, 0, volume, media_state)
+            SCREENS[current_screen](screen, connection_status, selected_tab, volume, media_state, config)
         else:
             SCREENS[current_screen](screen, connection_status)
         pygame.display.flip()

@@ -3,6 +3,7 @@ import logging
 from src.components.header import draw_header
 from src.assets import load_font, load_image
 from src.network.worker import queue_command
+from datetime import datetime
 
 BACKGROUND = (10, 15, 61)
 
@@ -21,6 +22,19 @@ SLIDER_THUMB = (135, 152, 184)
 WHITE = (241, 245, 255)
 CYAN = (34, 211, 238)
 MUTED = (170, 185, 220)
+
+POWER_WAKE = TAB_SELECTED
+POWER_WAKE_BORDER = TAB_SELECTED_BORDER
+
+POWER_BUTTON = (27, 48, 85)
+POWER_BUTTON_BORDER = CARD_BORDER
+
+POWER_SHUTDOWN = (65, 39, 57)
+POWER_SHUTDOWN_BORDER = (112, 63, 79)
+POWER_SHUTDOWN_TEXT = (190, 135, 151)
+
+POWER_INFO_BACKGROUND = (13, 27, 65)
+POWER_INFO_BORDER = CARD_BORDER
 
 volume_dragging = False
 volume_preview = None
@@ -56,11 +70,48 @@ def draw_tabs(screen, selected_tab):
 
         screen.blit(text, text_rect)
 
+def handle_tab_click(position):
+    x, y = position
+
+    tab_width = 232
+    tab_height = 48
+    tab_gap = 12
+    tab_y = 100
+
+    if not tab_y <= y <= tab_y + tab_height:
+        return None
+
+    for i in range(4):
+        tab_x = 24 + i * (tab_width + tab_gap)
+        if tab_x <= x <= tab_x + tab_width:
+            return i
+
+    return None
+
+
 def draw_maincard(screen):
     card_rect = pygame.Rect(24, 164, 976, 412)
 
     pygame.draw.rect(screen, CARD_BACKGROUND, card_rect, border_radius=14)
     pygame.draw.rect(screen, CARD_BORDER, card_rect, width=1, border_radius=14)
+
+def draw_controls(screen, connection_status, selected_tab, volume, media_state, config):
+    screen.fill(BACKGROUND)
+
+    draw_header(screen, connection_status, show_home_button=True)
+    draw_tabs(screen, selected_tab)
+
+    if selected_tab==0:
+        draw_maincard(screen)
+        draw_media(screen, media_state)
+        draw_playback_controls(screen, media_state.get("playback") == "Playing", bool(media_state.get("muted")))
+        draw_volume_controls(screen, volume)
+        draw_connection_hint(screen, connection_status)
+    elif selected_tab==1:
+        draw_maincard(screen)
+        draw_power(screen, None, connection_status, config)
+
+## --------------------- MEDIA ---------------------
 
 def draw_icon_button(screen, icon_path, x, y):
     icon = load_image(icon_path)
@@ -139,19 +190,6 @@ def draw_media(screen, media_state):
 
     pygame.draw.line(screen, CARD_BORDER, (48, 349), (976, 349))
 
-def draw_controls(screen, connection_status, selected_tab, volume, media_state):
-    screen.fill(BACKGROUND)
-
-    draw_header(screen, connection_status, show_home_button=True)
-    draw_tabs(screen, selected_tab)
-
-    if selected_tab==0:
-        draw_maincard(screen)
-        draw_media(screen, media_state)
-        draw_playback_controls(screen, media_state.get("playback") == "Playing", bool(media_state.get("muted")))
-        draw_volume_controls(screen, volume)
-        draw_connection_hint(screen, connection_status)
-
 def handle_media_command(command):
     success = queue_command(command)
 
@@ -228,3 +266,91 @@ def is_volume_waiting_for_update():
 def reset_volume_waiting_for_update():
     global volume_waiting_for_update
     volume_waiting_for_update = False
+
+## --------------------- POWER ---------------------
+
+def draw_power(screen, power_state, connection_status, config):
+    title_font = load_font("Inter_18pt-Bold.ttf", 20)
+    label_font = load_font("Inter_18pt-Bold.ttf", 11)
+    connected = connection_status.get("connected", False)
+
+    if connected:
+        status_text = "PC ONLINE"
+        status_color = CYAN
+    else:
+        status_text = "PC OFFLINE"
+        status_color = MUTED
+
+    screen.blit(title_font.render("PC Power", True, WHITE), (56, 186))
+
+    screen.blit(label_font.render(status_text, True, status_color), (56, 222))
+
+    draw_power_buttons(screen, config)
+    draw_power_info(screen, connection_status, config)
+
+def draw_power_buttons(screen, config):
+
+    wol_enabled = bool(config["pc"].get("mac_address"))
+
+    buttons = [
+        ("Wake PC" if wol_enabled else "Configure MAC address", POWER_WAKE if wol_enabled else POWER_BUTTON, POWER_WAKE_BORDER if wol_enabled else POWER_BUTTON_BORDER, WHITE if wol_enabled else MUTED),
+        ("Sleep", POWER_BUTTON, POWER_BUTTON_BORDER, MUTED),
+        ("Restart", POWER_BUTTON, POWER_BUTTON_BORDER, MUTED),
+        ("Shut Down", POWER_SHUTDOWN, POWER_SHUTDOWN_BORDER, POWER_SHUTDOWN_TEXT)
+    ]
+
+    button_font = load_font("Inter_18pt-SemiBold.ttf", 16)
+
+    for i, (label, color, border, text_color) in enumerate(buttons):
+        x = 49 + i * 236
+        y = 291
+
+        button_rect = pygame.Rect(x, y, 220, 92)
+
+        pygame.draw.rect(screen, color, button_rect, border_radius=10)
+
+        pygame.draw.rect(screen, border, button_rect, width=1, border_radius=10)
+
+        text = button_font.render(label, True, text_color)
+        text_rect = text.get_rect(center=button_rect.center)
+
+        screen.blit(text, text_rect)
+
+def draw_power_info(screen, connection_status, config):
+    panel_rect = pygame.Rect(48, 438, 928, 80)
+
+    label_font = load_font("Inter_18pt-Bold.ttf", 11)
+    value_font = load_font("Inter_18pt-SemiBold.ttf", 16)
+    detail_font = load_font("Inter_18pt-Regular.ttf", 12)
+
+    pygame.draw.rect(screen, POWER_INFO_BACKGROUND, panel_rect, border_radius=10)
+
+    pygame.draw.rect(screen, POWER_INFO_BORDER, panel_rect, width=1, border_radius=10)
+
+    last_connected = connection_status.get("last_connected")
+    pc_name = connection_status.get("pc_name")
+    mac_address = config["pc"].get("mac_address")
+
+    if mac_address:
+        wol_status = "Configured"
+        wol_detail = mac_address
+    else:
+        wol_status = "Not configured"
+        wol_detail = "MAC address not set"
+
+    if last_connected:
+        connected_text = datetime.fromtimestamp(last_connected).strftime("%b %d, %Y %I:%M %p")
+        detail_text = f"Last connected to {pc_name}"
+    else:
+        connected_text = "No connection recorded"
+        detail_text = "No previous connection to show"
+
+    screen.blit(label_font.render("WAKE-ON-LAN", True, MUTED), (64, 450.5))
+    screen.blit(value_font.render(wol_status, True, WHITE), (64, 467.5))
+    screen.blit(detail_font.render(wol_detail, True, MUTED), (64, 490.5))
+
+    screen.blit(label_font.render("LAST CONNECTED", True, MUTED), (544.5, 450.5))
+    screen.blit(value_font.render(connected_text, True, WHITE), (544.5, 467.5))
+    screen.blit(detail_font.render(detail_text, True, MUTED), (544.5, 490.5))
+
+    pygame.draw.line(screen, CARD_BORDER, (511.5, 454), (511.5, 502))

@@ -24,7 +24,7 @@ def main():
 
         network_thread.start()
 
-        run_ui()
+        run_ui(config)
 
     except KeyboardInterrupt:
         logging.info("Application shutting down")
