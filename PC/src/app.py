@@ -43,6 +43,8 @@ class RetentionFileHandler(logging.FileHandler):
     def __init__(self, filename, max_entries):
         self.max_entries = max_entries
 
+        self.entries_since_prune = 0
+
         self.migrate_existing_log(filename)
 
         super().__init__(filename, mode="ab", encoding=None)
@@ -53,7 +55,12 @@ class RetentionFileHandler(logging.FileHandler):
             message = self.format(record).encode("utf-8")
             self.stream.write(message + self.RECORD_SEPARATOR)
             self.flush()
-            self.prune_logs()
+
+            self.entries_since_prune += 1
+
+            if self.entries_since_prune >= 100:
+                self.prune_logs()
+                self.entries_since_prune = 0
         except Exception:
             self.handleError(record)
 
@@ -147,7 +154,4 @@ def benchmark_logging(entry_count):
     print(f"\nBenchmark: {entry_count:,} entries")
     print(f"Elapsed: {elapsed:.3f} seconds")
     print(f"Average: {elapsed / entry_count * 1000:.3f} ms per entry")
-
-initialize()
-benchmark_logging(10000)
 
