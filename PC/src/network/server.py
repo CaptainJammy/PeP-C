@@ -2,6 +2,7 @@ import socket
 import logging
 import json
 import threading
+import subprocess
 from .connection import parse_message, process_message
 from ..telemetry import telemetry_worker, telemetry_stop_event
 from ..controls.media import start_media_state_monitor, start_media_state_reader
@@ -27,7 +28,9 @@ def process(line, client_socket, client_address):
 
     logging.info("Sent %s response to %s.", response["type"], client_address)
 
-def handle_client(client_socket, client_address, stop_event):
+    return response["payload"].get("shutdown_action")
+
+def handle_client(client_socket, client_address, stop_event, server_state, server_lock):
     try:
         # Receive data from the client
         buffer = bytearray()
@@ -54,7 +57,14 @@ def handle_client(client_socket, client_address, stop_event):
                     logging.warning("Received empty line from %s. Discarding line.", client_address)
                 else:
                     #If no errors, process the line
-                    process(line, client_socket, client_address)
+                    shutdown_action = process(line, client_socket, client_address)
+
+                    if shutdown_action:
+                        with server_lock:
+                            server_state["shutdown_action"] = shutdown_action
+
+                        stop_event.set()
+                        return
                 del buffer[:end_index + 1]
 
                 #Update the end_index for the next iteration
@@ -106,13 +116,7 @@ def start_server(startup_event, startup_error, stop_event, server_state, server_
 
             start_media_state_monitor()
 
-            media_state_thread = threading.Thread(
-                target=start_media_state_reader,
-                name="MediaStateReader",
-                daemon=True
-            )
-
-            media_state_thread.start()
+            media_state_thread = start_media_state_reader()
 
         except Exception as e:
             logging.exception("Error starting server: %s", e)
@@ -129,7 +133,7 @@ def start_server(startup_event, startup_error, stop_event, server_state, server_
                     with server_lock:
                         server_state["client"] = client_socket
                     try:
-                        handle_client(client_socket, client_address, stop_event)
+                        handle_client(client_socket, client_address, stop_event, server_state, server_lock)
                     except Exception:
                         logging.exception("Error handling client %s", client_address)
                     finally:
@@ -143,9 +147,22 @@ def start_server(startup_event, startup_error, stop_event, server_state, server_
         from ..controls import media
 
         if media.powershell_process is not None:
-            media.powershell_process.terminate()
-            media.powershell_process.wait(timeout=5)
-            logging.info("Media state monitor stopped")
+            try:
+                if media.powershell_process.poll() is None:
+                    media.powershell_process.terminate()
+
+                media.powershell_process.wait(timeout=5)
+                logging.info("Media state monitor stopped")
+            except (subprocess.TimeoutExpired, OSError):
+                logging.exception("Media state monitor cleanup failed")
+
+        if media_state_thread is not None:
+            media_state_thread.join(timeout=5)
+
+            if media_state_thread.is_alive():
+                logging.warning("Media state reader did not stop cleanly")
+            else:
+                logging.info("Media state reader stopped")
         
         telemetry_stop_event.set()
 

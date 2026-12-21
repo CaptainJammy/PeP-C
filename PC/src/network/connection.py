@@ -41,14 +41,10 @@ def handle_sleep(payload):
     return {"success": True}
 
 def handle_restart(payload):
-    import subprocess
-    subprocess.run(["shutdown", "/r", "/t", "0"], check=True)
-    return {"success": True}
+    return {"success": True, "shutdown_action": "restart"}
 
 def handle_shutdown(payload):
-    import subprocess
-    subprocess.run(["shutdown", "/r", "/t", "0"], check=True)
-    return {"success": True}
+    return {"success": True, "shutdown_action": "shutdown"}
 
 handlers = {
     "ping": handle_ping,

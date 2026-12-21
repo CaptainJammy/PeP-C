@@ -2,6 +2,7 @@ from .app import initialize
 import sys
 import logging
 import threading
+import subprocess
 from src.network.server import handle_client, start_server
 
 
@@ -10,12 +11,25 @@ def main():
         initialize()
         server_thread, stop_event, server_lock, server_state = server_startup()
         try:
-            while True:
+            while server_thread.is_alive():
                 threading.Event().wait(1)  # Keep the main thread alive
         except KeyboardInterrupt:
             logging.info("KeyboardInterrupt received. Shutting down server.")
         finally:
             stop_server(stop_event, server_thread, server_lock, server_state)
+
+            with server_lock:
+                shutdown_action = server_state.get("shutdown_action")
+                logging.info("Shutdown action received by main: %s", shutdown_action)
+
+            if shutdown_action in ("restart", "shutdown"):
+                command = "/r" if shutdown_action == "restart" else "/s"
+
+                try:
+                    subprocess.Popen(["shutdown", command, "/t", "5"], creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+                    logging.info("Windows %s requested", shutdown_action)
+                except (subprocess.SubprocessError, OSError):
+                    logging.exception("Failed to execute Windows power action")
     except Exception:
         logging.exception("An unexpected error occurred")
         return 1

@@ -117,3 +117,4 @@ def start_media_state_reader():
         daemon=True
     )
     reader_thread.start()
+    return reader_thread
