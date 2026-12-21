@@ -225,3 +225,58 @@
 
 ### Next Steps
 - Begin implementation of power controls and likely mouse controls if time allows
+
+## 12/20/2026
+- Added Power tab to the controls screen
+- Added optional MAC address configuration to the PC companion's config file
+- Implemented MAC address validation during initialization
+- Added PC offline/online status to Power screen
+- Displayed Wake-on-LAN configuration status and the last successful PC connection information
+- Implemented remote Sleep, Restart, and Shut Down commands
+- Added confirmation prompts and temporary status messages to prevent accidental power actions
+- Implemented Wake-on-LAN magic packet generation and transmission using UDP broadcast
+- Added automated tests for magic packet formatting and transmission
+
+### Today's Tests
+- Verified MAC address validation and configuration handling
+- Verified Wake-on-LAN packet generation and transmission
+- Verified Power tab rendering and connection information
+- Tested power control interactions and confirmation behavior
+
+## 12/21/2026
+- Reworked Restart and Shut Down handling to defer Windows power commands until the PC companion server has completed its shutdown process
+- Added shutdown-action reporting from the server to the main application thread
+- Implemented orderly server shutdown before executiong Windows Restart or Shut Down
+- Added process-state checks and timeout handling during media monitor cleanup
+- Configured Windows power commands witha five-second delay and without force-closing applications, allowing Windows to handle unsaved-work prompts normally
+- Added `max_log_entries` to the PC companion config, with a default of 10000 entries
+- Added a validation requireing the configured maximum to be a positive integer
+- Created a custom `RetentionFileHandler` to enfore the configured log-entry limit
+- Introduced a record-seperator format to distinguish individual log records, preserving multiline exception tracebacks as single entries
+- Added migration for existing logs by archiving logs that use the previous format
+- Implemented automatic pruning during initialization and after every 100 new log entries
+- Applied retention equally across all logging levels
+- Verified server acknowledges power commands and shuts down cleanly
+- Confirmed that the media-state reader, monitor, and telemetry worker stop during shutdown
+- Tested an actual Windows Restart and confirmed that the PC companion initializes and reconnects correctly after manual reboot
+- Tested an actual Windows Shut Down and confirmed that the PC companion initializes and reconnects correctly after manual reboot
+- Created a benchmark to measure logging throughput and average time per entry
+- Identified repeated full-file reads and prunihng after every entry as a significant performance bottleneck
+- Changed pruning frequency to once every 100 entries
+- Repeated perfomance testing with an increased retention limit of 100,000 entries
+- Processed 100,000 log entries in **25.992 seconds**, averaging **0.260ms per entry** (a **44x** performance boost from the repeated full file reads)
+- Verified that the oldest and newest entries were retained in chronological order when the configured limit was 100,000
+
+### Today's Tests
+- Verified retention with a deliberately small limit of five entries
+- Confirmed that startup pruning enforces the configured limit
+- Verified that the newest entries are retained after pruning
+- Successfully stress-tested retention with 100,000 entries
+- Confirmed that the first and last benchmark entries remained present and correctly ordered
+
+### Next Steps
+- Confirm Wake-on-LAN works
+- Start the PC companion automatically upon restart
+- Implement basic mouse controls
+- Implement basic keyboard controls
+- Start development on PC Status and Settings screens
