@@ -35,8 +35,8 @@ Create five main screens:
 
 ### 6. Remote Controls
 
-- [ ] Media Controls
-- [ ] System power commands
+- [x] Media Controls
+- [x] System power commands
 - [ ] Wake on Lan functionality
 - [ ] Basic mouse functionality
 - [ ] Basic keyboard functionality

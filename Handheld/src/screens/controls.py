@@ -4,6 +4,7 @@ from src.components.header import draw_header
 from src.assets import load_font, load_image
 from src.network.worker import queue_command
 from datetime import datetime
+from src.network.wol import send_magic_packet
 
 BACKGROUND = (10, 15, 61)
 
@@ -22,11 +23,12 @@ SLIDER_THUMB = (135, 152, 184)
 WHITE = (241, 245, 255)
 CYAN = (34, 211, 238)
 MUTED = (170, 185, 220)
+UNAVAILABLE = (111, 135, 179)
 
 POWER_WAKE = TAB_SELECTED
 POWER_WAKE_BORDER = TAB_SELECTED_BORDER
 
-POWER_BUTTON = (27, 48, 85)
+POWER_BUTTON = (32, 46, 80)
 POWER_BUTTON_BORDER = CARD_BORDER
 
 POWER_SHUTDOWN = (65, 39, 57)
@@ -95,7 +97,7 @@ def draw_maincard(screen):
     pygame.draw.rect(screen, CARD_BACKGROUND, card_rect, border_radius=14)
     pygame.draw.rect(screen, CARD_BORDER, card_rect, width=1, border_radius=14)
 
-def draw_controls(screen, connection_status, selected_tab, volume, media_state, config):
+def draw_controls(screen, connection_status, selected_tab, volume, media_state, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success):
     screen.fill(BACKGROUND)
 
     draw_header(screen, connection_status, show_home_button=True)
@@ -109,7 +111,7 @@ def draw_controls(screen, connection_status, selected_tab, volume, media_state, 
         draw_connection_hint(screen, connection_status)
     elif selected_tab==1:
         draw_maincard(screen)
-        draw_power(screen, None, connection_status, config)
+        draw_power(screen, None, connection_status, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success)
 
 ## --------------------- MEDIA ---------------------
 
@@ -269,7 +271,7 @@ def reset_volume_waiting_for_update():
 
 ## --------------------- POWER ---------------------
 
-def draw_power(screen, power_state, connection_status, config):
+def draw_power(screen, power_state, connection_status, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success):
     title_font = load_font("Inter_18pt-Bold.ttf", 20)
     label_font = load_font("Inter_18pt-Bold.ttf", 11)
     connected = connection_status.get("connected", False)
@@ -285,18 +287,42 @@ def draw_power(screen, power_state, connection_status, config):
 
     screen.blit(label_font.render(status_text, True, status_color), (56, 222))
 
-    draw_power_buttons(screen, config)
+    draw_power_buttons(screen, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, connection_status, sleep_success, restart_success, shutdown_confirmation, shutdown_success)
     draw_power_info(screen, connection_status, config)
 
-def draw_power_buttons(screen, config):
+def draw_power_buttons(screen, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, connection_status, sleep_success, restart_success, shutdown_confirmation, shutdown_success):
 
     wol_enabled = bool(config["pc"].get("mac_address"))
 
+    sleep_message = "Sleep"
+    if not connection_status.get("connected"):
+        sleep_message = "Connect PC"
+    elif sleep_confirmation:
+        sleep_message = "Confirm Sleep?"
+    if sleep_success:
+        sleep_success = "PC slept"
+
+    restart_message = "Restart"
+    if not connection_status.get("connected"):
+        restart_message = "Connect PC"
+    elif restart_confirmation:
+        restart_message = "Confirm Restart?"
+    if restart_success:
+        restart_message = "PC restarted"
+
+    shutdown_message = "Shutdown"
+    if not connection_status.get("connected"):
+        shutdown_message = "Connect PC"
+    elif shutdown_confirmation:
+        shutdown_message = "Confirm Shutdown?"
+    if shutdown_success:
+        shutdown_message = "PC shutdown"
+
     buttons = [
         ("Wake PC" if wol_enabled else "Configure MAC address", POWER_WAKE if wol_enabled else POWER_BUTTON, POWER_WAKE_BORDER if wol_enabled else POWER_BUTTON_BORDER, WHITE if wol_enabled else MUTED),
-        ("Sleep", POWER_BUTTON, POWER_BUTTON_BORDER, MUTED),
-        ("Restart", POWER_BUTTON, POWER_BUTTON_BORDER, MUTED),
-        ("Shut Down", POWER_SHUTDOWN, POWER_SHUTDOWN_BORDER, POWER_SHUTDOWN_TEXT)
+        (sleep_message, POWER_BUTTON, POWER_BUTTON_BORDER, MUTED if connection_status.get("connected") else UNAVAILABLE),
+        (restart_message, POWER_BUTTON, POWER_BUTTON_BORDER, MUTED if connection_status.get("connected") else UNAVAILABLE),
+        (shutdown_message, POWER_SHUTDOWN if connection_status.get("connected") else POWER_BUTTON, POWER_SHUTDOWN_BORDER if connection_status.get("connected") else POWER_BUTTON_BORDER, POWER_SHUTDOWN_TEXT if connection_status.get("connected") else UNAVAILABLE)
     ]
 
     button_font = load_font("Inter_18pt-SemiBold.ttf", 16)
@@ -315,6 +341,13 @@ def draw_power_buttons(screen, config):
         text_rect = text.get_rect(center=button_rect.center)
 
         screen.blit(text, text_rect)
+    if wol_message is not None:
+        wol_font = load_font("Inter_18pt-SemiBold.ttf", 12)
+        wol_text = wol_font.render(wol_message, True, WHITE)
+        wol_rect = wol_text.get_rect(center=(158.5, 395))
+        wol_text.set_alpha(wol_alpha)
+
+        screen.blit(wol_text, wol_rect)
 
 def draw_power_info(screen, connection_status, config):
     panel_rect = pygame.Rect(48, 438, 928, 80)
@@ -354,3 +387,42 @@ def draw_power_info(screen, connection_status, config):
     screen.blit(detail_font.render(detail_text, True, MUTED), (544.5, 490.5))
 
     pygame.draw.line(screen, CARD_BORDER, (511.5, 454), (511.5, 502))
+
+
+def handle_wol_click(position, config):
+    x, y = position
+
+    wake_button = pygame.Rect(49, 291, 220, 92)
+
+    if not wake_button.collidepoint(x, y):
+        return None
+
+    mac_address = config["pc"].get("mac_address")
+
+    if not mac_address:
+        logging.info("Detected WOL click, but no MAC address was configured")
+        return "Unconfigured MAC address"
+
+    try:
+        send_magic_packet(mac_address)
+        logging.info("Sent WOL magic packet")
+        return "Packet sent"
+
+    except OSError:
+        logging.exception("WOL transmission failed")
+        return "Transmission failed"
+
+def handle_sleep_click(position):
+    sleep_button = pygame.Rect(285, 291, 220, 92)
+
+    return sleep_button.collidepoint(position)
+
+def handle_restart_click(position):
+    restart_button = pygame.Rect(521, 291, 220, 92)
+
+    return restart_button.collidepoint(position)
+
+def handle_shutdown_click(position):
+    shutdown_button = pygame.Rect(757, 291, 220, 92)
+
+    return shutdown_button.collidepoint(position)

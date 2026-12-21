@@ -3,7 +3,7 @@ import queue
 from src.network import worker
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
-from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update, handle_tab_click
+from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update, handle_tab_click, handle_wol_click, handle_sleep_click, handle_restart_click, handle_shutdown_click
 
 
 SCREENS = {
@@ -21,13 +21,19 @@ def init_ui():
     return screen
 
 def run_ui(config):
+    # UI vars init
     screen = init_ui()
     clock = pygame.time.Clock()
+
+    # Home screen vars init
     current_screen = "home"
     selected_tab = 0
 
+    # Telemetry vars init
     telemetry_data = worker.get_telemetry_status()
     connection_status = worker.get_connection_status()
+
+    # Media vars init
     volume = None
     media_state = {
         "playback": "Unavailable",
@@ -39,6 +45,24 @@ def run_ui(config):
         "album": None
     }
 
+    # PC power vars init
+    wol_message = None
+    wol_message_time = None
+    wol_alpha = 255
+    sleep_confirmation = False
+    sleep_confirmation_time = None
+    sleep_success = None
+    sleep_success_time = None
+    restart_confirmation = False
+    restart_confirmation_time = None
+    restart_success = None
+    restart_success_time = None
+    shutdown_confirmation = False
+    shutdown_confirmation_time = None
+    shutdown_success = None
+    shutdown_success_time = None
+
+    # Message queue emptying
     running = True
 
     while running:
@@ -72,8 +96,10 @@ def run_ui(config):
 
             media_state.update(message)
             
-
+        # Grab connection status
         connection_status = worker.get_connection_status()
+
+        # Touchscreen event handling
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
@@ -100,7 +126,38 @@ def run_ui(config):
                             handle_volume_mouse_down(event.pos)
 
                         if selected_tab == 1:
-                            pass
+                            power_result = handle_wol_click(event.pos, config)
+                            if power_result is not None:
+                                wol_message = power_result
+                                wol_message_time = pygame.time.get_ticks() if wol_message else None
+                            elif handle_sleep_click(event.pos):
+                                if sleep_confirmation:
+                                    sleep_success = worker.queue_command("sleep")
+                                    sleep_confirmation = False
+                                    sleep_confirmation_time = None
+                                    sleep_success_time = pygame.time.get_ticks()
+                                else:
+                                    sleep_confirmation = True
+                                    sleep_confirmation_time = pygame.time.get_ticks()
+                            elif handle_restart_click(event.pos):
+                                if restart_confirmation:
+                                    restart_success = worker.queue_command("restart")
+                                    restart_confirmation = False
+                                    restart_confirmation_time = None
+                                    restart_success_time = pygame.time.get_ticks()
+                                else:
+                                    restart_confirmation = True
+                                    restart_confirmation_time = pygame.time.get_ticks()
+                            elif handle_shutdown_click(event.pos):
+                                if shutdown_confirmation:
+                                    shutdown_success = worker.queue_command("shutdown")
+                                    shutdown_confirmation = False
+                                    shutdown_confirmation_time = None
+                                    shutdown_success_time = pygame.time.get_ticks()
+                                else:
+                                    shutdown_confirmation = True
+                                    shutdown_confirmation_time = pygame.time.get_ticks()
+
                 
                 if current_screen == "home":
                     handle_home_mouse_down(event)
@@ -127,10 +184,71 @@ def run_ui(config):
                     handle_volume_mouse_up(event.pos)
                     pass
                 continue
+
+        # Fade WOL message
+        if wol_message is not None:
+            elapsed = pygame.time.get_ticks() - wol_message_time
+
+            if elapsed < 2000:
+                wol_alpha = 255
+            if elapsed >= 3000:
+                wol_message = None
+                wol_message_time = None
+            elif elapsed >= 2000:
+                wol_alpha = int(255 * (1 - (elapsed - 2000) / 1000))
+
+        # Reset sleep confirmation message
+        if sleep_confirmation_time is not None:
+            elapsed = pygame.time.get_ticks() - sleep_confirmation_time
+
+            if elapsed >= 5000:
+                sleep_confirmation_time = None
+                sleep_confirmation = False
+
+        # Reset sleep success message
+        if sleep_success_time is not None:
+                    elapsed = pygame.time.get_ticks() - sleep_success_time
+        
+                    if elapsed >= 5000:
+                        sleep_success_time = None
+                        sleep_success = None
+
+        # Reset restart confirmation message
+        if restart_confirmation_time is not None:
+            elapsed = pygame.time.get_ticks() - restart_confirmation_time
+
+            if elapsed >= 5000:
+                restart_confirmation_time = None
+                restart_confirmation = False
+
+        # Reset restart success message
+        if restart_success_time is not None:
+                    elapsed = pygame.time.get_ticks() - restart_success_time
+        
+                    if elapsed >= 5000:
+                        restart_success_time = None
+                        restart_success = None
+
+        # Reset shutdown confirmation message
+        if shutdown_confirmation_time is not None:
+            elapsed = pygame.time.get_ticks() - shutdown_confirmation_time
+
+            if elapsed >= 5000:
+                shutdown_confirmation_time = None
+                shutdown_confirmation = False
+
+        # Reset shutdown success message
+        if shutdown_success_time is not None:
+                    elapsed = pygame.time.get_ticks() - shutdown_success_time
+        
+                    if elapsed >= 5000:
+                        shutdown_success_time = None
+                        shutdown_success = None
+        # UI rendering
         if current_screen == "telemetry":
             SCREENS[current_screen](screen, telemetry_data, connection_status)
         elif current_screen == "controls":
-            SCREENS[current_screen](screen, connection_status, selected_tab, volume, media_state, config)
+            SCREENS[current_screen](screen, connection_status, selected_tab, volume, media_state, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success)
         else:
             SCREENS[current_screen](screen, connection_status)
         pygame.display.flip()

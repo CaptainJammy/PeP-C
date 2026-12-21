@@ -1,6 +1,7 @@
 import logging
 import json
 import socket
+import ctypes
 from ..telemetry import get_cached_telemetry
 from ..controls import media
 
@@ -35,6 +36,20 @@ def handle_get_media_state(payload):
         "muted":media.get_mute_state()
     }
 
+def handle_sleep(payload):
+    ctypes.windll.powrprof.SetSuspendState(False, False, False)
+    return {"success": True}
+
+def handle_restart(payload):
+    import subprocess
+    subprocess.run(["shutdown", "/r", "/t", "0"], check=True)
+    return {"success": True}
+
+def handle_shutdown(payload):
+    import subprocess
+    subprocess.run(["shutdown", "/r", "/t", "0"], check=True)
+    return {"success": True}
+
 handlers = {
     "ping": handle_ping,
     "get_telemetry": handle_get_telemetry,
@@ -45,6 +60,9 @@ handlers = {
     "get_volume": handle_get_volume,
     "set_volume": media.set_volume,
     "get_media_state": handle_get_media_state,
+    "sleep": handle_sleep,
+    "restart": handle_restart,
+    "shutdown": handle_shutdown
 }
 
 response_types = {
@@ -57,6 +75,9 @@ response_types = {
     "get_volume": "volume",
     "set_volume": "success",
     "get_media_state": "media_state",
+    "sleep": "success",
+    "restart": "success",
+    "shutdown": "success"
 }
 
 
