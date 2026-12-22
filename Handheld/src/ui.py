@@ -187,12 +187,7 @@ def run_ui(config):
                     pass
                 continue
 
-            if event.type in (
-                pygame.MOUSEBUTTONDOWN,
-                pygame.MOUSEBUTTONUP,
-                pygame.MOUSEMOTION
-            ):
-                print(event)
+            print(event)
 
         # Fade WOL message
         if wol_message is not None:
