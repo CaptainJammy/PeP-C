@@ -1,7 +1,11 @@
 import logging
+import threading
+from select import select
 import sys
 if sys.platform == "linux":
     from evdev import InputDevice, ecodes
+
+touch_stop_event = threading.Event()
 
 def initialize_touch():
     if sys.platform != "linux":
@@ -15,3 +19,23 @@ def initialize_touch():
     except OSError:
         logging.exception("Failed to initialize touchscreen")
         return None
+
+def read_touch_events(device):
+    logging.info("Touch event reader started")
+
+    try:
+        while not touch_stop_event.is_set():
+            readable, _, _ = select([device.fd], [], [], 0.1)
+
+            if not readable:
+                continue
+
+            for event in device.read():
+                if event.type == ecodes.EV_ABS:
+                    logging.debug("Touch event: code=%s value=%s", ecodes.ABS.get(event.code, event.code), event.value)
+
+    except OSError:
+        if not touch_stop_event.is_set():
+            logging.exception("Touch event reader failed")
+
+    logging.info("Touch event reader stopped")
