@@ -62,6 +62,8 @@ def run_ui(config):
     shutdown_success = None
     shutdown_success_time = None
 
+    # Mouse vars init
+
     # Message queue emptying
     running = True
 
