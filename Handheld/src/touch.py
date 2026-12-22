@@ -63,7 +63,7 @@ def read_touch_events(device):
                             touch_slots[current_slot]["y"] = event.value
 
                     elif event.type == ecodes.EV_SYN:
-                        if event.type == ecodes.SYN_REPORT: # If event report is finished
+                        if event.code == ecodes.SYN_REPORT: # If event report is finished
                             print(touch_slots)
 
 
