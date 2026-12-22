@@ -36,7 +36,7 @@ def read_touch_events(device):
                 continue
 
             if event.type == ecodes.EV_ABS:
-                    print("Touch event: code={ecodes.ABS.get(event.code, event.code)} value={event.value}")
+                    print(f"Touch event: code={ecodes.ABS.get(event.code, event.code)} value={event.value}")
 
     except OSError:
         if not touch_stop_event.is_set():
