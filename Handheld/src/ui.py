@@ -186,15 +186,6 @@ def run_ui(config):
                     handle_volume_mouse_up(event.pos)
                     pass
                 continue
-            if event.type in (
-                pygame.FINGERDOWN,
-                pygame.FINGERMOTION,
-                pygame.FINGERUP
-            ):
-                print("TOUCH EVENT:", event)
-
-        if event.type == pygame.MOUSEMOTION:
-            print("Motion buttons:", event.buttons)
 
         # Fade WOL message
         if wol_message is not None:
