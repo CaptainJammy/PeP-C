@@ -188,9 +188,9 @@ def run_ui(config):
                 continue
 
             if event.type in (
-                pygame.FINGERDOWN,
-                pygame.FINGERMOTION,
-                pygame.FINGERUP
+                pygame.MOUSEBUTTONDOWN,
+                pygame.MOUSEBUTTONUP,
+                pygame.MOUSEMOTION
             ):
                 print(event)
 
