@@ -189,6 +189,8 @@ def run_ui(config):
 
             print(event)
 
+        print("Mouse buttons:", pygame.mouse.get_pressed())
+
         # Fade WOL message
         if wol_message is not None:
             elapsed = pygame.time.get_ticks() - wol_message_time
