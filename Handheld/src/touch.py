@@ -58,7 +58,7 @@ def read_touch_events(device):
                         if current_slot in touch_slots:
                             touch_slots[current_slot]["x"] = event.value
 
-                    elif event.code == ecodes.ABS_MY_POSITION_Y: #same with y pos
+                    elif event.code == ecodes.ABS_MT_POSITION_Y: #same with y pos
                         if current_slot in touch_slots:
                             touch_slots[current_slot]["y"] = event.value
             print(f"{touch_slots}")
