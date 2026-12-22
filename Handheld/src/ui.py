@@ -62,6 +62,8 @@ def run_ui(config):
     shutdown_success = None
     shutdown_success_time = None
 
+    # Mouse vars init
+
     # Message queue emptying
     running = True
 
@@ -184,6 +186,13 @@ def run_ui(config):
                     handle_volume_mouse_up(event.pos)
                     pass
                 continue
+
+            if event.type in (
+                pygame.FINGERDOWN,
+                pygame.FINGERMOTION,
+                pygame.FINGERUP
+            ):
+                print(event)
 
         # Fade WOL message
         if wol_message is not None:
