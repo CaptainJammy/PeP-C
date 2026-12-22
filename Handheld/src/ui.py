@@ -187,9 +187,10 @@ def run_ui(config):
                     pass
                 continue
 
-            print(event)
-
         print("Mouse buttons:", pygame.mouse.get_pressed())
+
+        if event.type == pygame.MOUSEMOTION:
+            print("Motion buttons:", event.buttons)
 
         # Fade WOL message
         if wol_message is not None:
