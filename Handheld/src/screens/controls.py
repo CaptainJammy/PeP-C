@@ -111,7 +111,10 @@ def draw_controls(screen, connection_status, selected_tab, volume, media_state, 
         draw_connection_hint(screen, connection_status)
     elif selected_tab==1:
         draw_maincard(screen)
-        draw_power(screen, None, connection_status, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success)
+        draw_power(screen, connection_status, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success)
+    elif selected_tab==2:
+        draw_maincard(screen)
+        draw_mouse(screen, connection_status, 255)
 
 ## --------------------- MEDIA ---------------------
 
@@ -271,7 +274,7 @@ def reset_volume_waiting_for_update():
 
 ## --------------------- POWER ---------------------
 
-def draw_power(screen, power_state, connection_status, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success):
+def draw_power(screen, connection_status, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success):
     title_font = load_font("Inter_18pt-Bold.ttf", 20)
     label_font = load_font("Inter_18pt-Bold.ttf", 11)
     connected = connection_status.get("connected", False)
@@ -426,3 +429,31 @@ def handle_shutdown_click(position):
     shutdown_button = pygame.Rect(757, 291, 220, 92)
 
     return shutdown_button.collidepoint(position)
+
+## --------------------- MOUSE ---------------------
+
+def draw_mouse(screen, connection_status, mouse_hint_alpha):
+    trackpad = pygame.Rect(48, 221, 928, 340)
+
+    pygame.draw.rect(screen, POWER_INFO_BACKGROUND, trackpad, border_radius=12)
+    pygame.draw.rect(screen, POWER_INFO_BORDER, trackpad, border_radius=12, width=1)
+
+    title_font = load_font("Inter_18pt-Bold.ttf", 20)
+    mouse_hint_font = load_font("Inter_18pt-Medium.ttf", 16)
+    connection_hint_font = load_font("Inter_18pt-Medium.ttf", 12)
+
+    screen.blit(title_font.render("Touchpad", True, WHITE), (48, 182))
+
+    mouse_hint_text = mouse_hint_font.render("Move pointer and left click with one finger", True, SLIDER_THUMB)
+    mouse_hint_text.set_alpha(mouse_hint_alpha)
+    screen.blit(mouse_hint_text, (351, 360))
+
+    mouse_hint_text = mouse_hint_font.render("Scroll and right click with two fingers", True, SLIDER_THUMB)
+    mouse_hint_text.set_alpha(mouse_hint_alpha)
+    screen.blit(mouse_hint_text, (370, 387))
+
+    if not connection_status.get("connected"):
+        connection_hint_text = connection_hint_font.render("Connect to enable pointer control", True, MUTED)
+        screen.blit(connection_hint_text, (720, 187))
+
+
