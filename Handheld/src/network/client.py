@@ -3,7 +3,7 @@ import socket
 import json
 from .connection import create_message, parse_message, expected_response_type
 
-# host_target = '192.168.1.201'  # Replace with the actual host address once we add configuration
+# host_target = '192.168.1.171'  # Replace with the actual host address once we add configuration
 # host_port = 8765
 
 receive_buffer = bytearray()

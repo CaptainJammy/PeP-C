@@ -2,8 +2,8 @@
     "app_name": "PeP-C Handheld",
     "log_level": "INFO",
     "pc": {
-        "host": "192.168.1.201",
+        "host": "192.168.1.171",
         "port": 8765,
-        "mac_address": "AA:BB:CC:DD:EE:FF"
+        "mac_address": "D8:43:AE:71:A1:51"
     }
 }

@@ -10,7 +10,7 @@ def load_config():
     "app_name": "PeP-C Handheld",
     "log_level": "INFO",
     "pc": {
-        "host": "192.168.1.201",
+        "host": "192.168.1.171",
         "port": 8765,
         "mac_address": None
     }

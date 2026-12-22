@@ -273,10 +273,9 @@
 - Verified that the newest entries are retained after pruning
 - Successfully stress-tested retention with 100,000 entries
 - Confirmed that the first and last benchmark entries remained present and correctly ordered
+- Confirmed Wake-on-LAN works
 
 ### Next Steps
-- Confirm Wake-on-LAN works
-- Start the PC companion automatically upon restart
 - Implement basic mouse controls
 - Implement basic keyboard controls
 - Start development on PC Status and Settings screens

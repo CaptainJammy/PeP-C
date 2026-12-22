@@ -37,7 +37,7 @@ Create five main screens:
 
 - [x] Media Controls
 - [x] System power commands
-- [ ] Wake on Lan functionality
+- [x] Wake on Lan functionality
 - [ ] Basic mouse functionality
 - [ ] Basic keyboard functionality
 
