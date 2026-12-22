@@ -30,9 +30,13 @@ def read_touch_events(device):
             if not readable:
                 continue
 
-            for event in device.read():
-                if event.type == ecodes.EV_ABS:
-                    logging.debug("Touch event: code=%s value=%s", ecodes.ABS.get(event.code, event.code), event.value)
+            event = device.read_one()
+
+            if event is None:
+                continue
+
+            if event.type == ecodes.EV_ABS:
+                    logging.info("Touch event: code=%s value=%s", ecodes.ABS.get(event.code, event.code), event.value)
 
     except OSError:
         if not touch_stop_event.is_set():
