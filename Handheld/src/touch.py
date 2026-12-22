@@ -21,10 +21,12 @@ def initialize_touch():
         return None
 
 touch_slots = {}
+prev_touch_slots = {}
 current_slot = 0
 
 def read_touch_events(device):
     global current_slot
+    global prev_touch_slots
 
     logging.info("Touch event reader started")
 
@@ -41,6 +43,7 @@ def read_touch_events(device):
                 continue
 
             if event.type == ecodes.EV_ABS: #if event is an absolute position event, read
+
                 if event.code == ecodes.ABS_MT_SLOT:
                     current_slot = event.value
 
@@ -64,7 +67,28 @@ def read_touch_events(device):
 
             elif event.type == ecodes.EV_SYN:
                 if event.code == ecodes.SYN_REPORT: # If event report is finished
-                    print(touch_slots)
+                    for slot in touch_slots:
+                        if slot not in prev_touch_slots:
+                            continue
+
+                        if None in (
+                            touch_slots[slot]["x"],
+                            touch_slots[slot]["y"],
+                            prev_touch_slots[slot]["x"],
+                            prev_touch_slots[slot]["y"]
+                        ):
+                            continue
+
+                        dx = touch_slots[slot]["x"] - prev_touch_slots[slot]["x"]
+                        dy = touch_slots[slot]["y"] - prev_touch_slots[slot]["y"]
+
+                        print(f"slot {slot}: dx={dx}, dy={dy}")
+
+                    prev_touch_slots = {
+                        slot: data.copy()
+                        for slot, data in touch_slots.items()
+                    }
+                    
 
 
     except OSError:
