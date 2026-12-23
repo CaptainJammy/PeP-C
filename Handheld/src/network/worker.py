@@ -25,6 +25,7 @@ telemetry_queue = queue.Queue()
 command_queue = queue.Queue()
 volume_queue = queue.Queue()
 media_state_queue = queue.Queue()
+mouse_queue = queue.Queue()
 
 shutdown_event = threading.Event()
 
@@ -59,6 +60,24 @@ def get_connection_status():
     with state_lock:
         return connection_status.copy()
 
+def queue_mouse(message_type, payload):
+    if message_type not in ("move_pointer", "click", "scroll"):
+        raise ValueError(f"Invalid mouse command: {message_type}")
+
+    if not isinstance(payload, dict):
+        raise TypeError("Payload must be a dictionary")
+
+    with state_lock:
+        if not connection_status["connected"]:
+            return False
+
+    mouse_queue.put({
+        "type": message_type,
+        "payload": payload
+    })
+
+    return True
+
 def network_worker(host, port):
     if not isinstance(host, str) or not host.strip():
         raise ValueError("Host must be a nonempty string.")
@@ -89,6 +108,7 @@ def network_worker(host, port):
                 last_telemetry_request = 0
                 last_ping = 0
                 last_media_state_request = 0
+                last_mouse_update = 0
 
                 while not shutdown_event.is_set():
                     current_time = time.monotonic()
@@ -180,6 +200,50 @@ def network_worker(host, port):
                             "payload": {}
                         })
 
+                    if current_time - last_mouse_update >= 1 / 30:
+                        last_mouse_update = current_time
+
+                        mouse_commands = []
+
+                        while True:
+                            try:
+                                mouse_commands.append(mouse_queue.get_nowait())
+                            except queue.Empty:
+                                break
+
+                        if mouse_commands:
+                            mov_x = 0
+                            mov_y = 0
+                            pending_commands = []
+
+                            for command in mouse_commands:
+                                if command["type"] == "move_pointer":
+                                    mov_x += command["payload"].get("dx", 0)
+                                    mov_y += command["payload"].get("dy", 0)
+                                else:
+                                    pending_commands.append(command)
+
+                            if mov_x or mov_y:
+                                pending_commands.insert(0, {
+                                        "type": "move_pointer",
+                                        "payload": {"dx": mov_x, "dy": mov_y}
+                                    })
+
+                            for command in pending_commands:
+                                try:
+                                    response = send_request(
+                                        socket_client,
+                                        command["type"],
+                                        command["payload"],
+                                        timeout=5
+                                    )
+
+                                    if response.get("type") == "error":
+                                        logging.warning("Mouse command failed: %s", response.get("payload", {}))
+                                except (OSError, ValueError) as e:
+                                    logging.warning("Mouse command failed: %s", e)
+                                    raise
+
                     shutdown_event.wait(0.1)
 
             except OSError as e:
@@ -210,6 +274,7 @@ def network_worker(host, port):
             connection_status["connected"] = False
 
     logging.info("Network worker stopped")
+
 
 
 
