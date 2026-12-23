@@ -8,6 +8,7 @@ if sys.platform == "linux":
     from evdev import InputDevice, ecodes, list_devices
 
 touch_stop_event = threading.Event()
+mouse_active = threading.Event()
 
 def initialize_touch():
     if sys.platform != "linux":
@@ -42,6 +43,12 @@ gesture_start_time = None
 gesture_start_positions = {}
 gesture_max_movement = 0
 gesture_type = None
+gesture_inside_touchpad = False
+
+def touch_to_screen(x, y):
+    screen_x = x / 4096 * 1024
+    screen_y = y / 4096 * 600
+    return screen_x, screen_y
 
 def read_touch_events(device):
     global current_slot
@@ -91,6 +98,17 @@ def read_touch_events(device):
             elif event.type == ecodes.EV_SYN:
                 if event.code == ecodes.SYN_REPORT: # If event report is finished
                     if gesture_start_time is None and touch_slots: # gesture started?
+                        if mouse_active.is_set():
+                            first_touch = next(iter(touch_slots.values()))
+                            screen_x, screen_y = touch_to_screen(
+                                first_touch["x"]
+                                first_touch["y"]
+                            )
+
+                            gesture_inside_touchpad = (48 <= screen_x <= 976 and 221 <= screen_y <= 561)
+                        else:
+                            gesture_inside_touchpad = False
+                        
                         gesture_start_time = time.monotonic()
                         gesture_start_positions = {
                             slot: data.copy()
@@ -146,7 +164,7 @@ def read_touch_events(device):
                         movement = (dx ** 2 + dy ** 2) ** 0.5
                         gesture_max_movement = max(gesture_max_movement, movement)
 
-                    if gesture_type == 1 and (dx != 0 or dy != 0): #If one finger and we moved, add in thresholds later
+                    if gesture_type == 1 and gesture_inside_touchpad and mouse_active.is_set() and (dx != 0 or dy != 0): #If one finger and we moved, add in thresholds later
                         queued = worker.queue_mouse(
                             "move_pointer",
                             {"dx": round(dx), "dy": round(dy)}
@@ -157,7 +175,7 @@ def read_touch_events(device):
                             round(dx), round(dy), queued
                         )
 
-                    elif gesture_type == 2 and dy != 0:
+                    elif gesture_type == 2 and gesture_inside_touchpad and mouse_active.is_set() and dy != 0:
                         queued = worker.queue_mouse("scroll", {"dy": dy})
                         logging.info("Mouse scrolling: dy=%s, queued=%s", round(dy), queued)
                         
@@ -167,6 +185,8 @@ def read_touch_events(device):
                             and gesture_start_time is not None
                             and time.monotonic() - gesture_start_time < 0.25
                             and gesture_max_movement < 30
+                            and gesture_inside_touchpad 
+                            and mouse_active.is_set()
                         ):
                             queued = worker.queue_mouse("click", {"button": "left"})
                             logging.info("Left click queued: %s", queued)
@@ -176,6 +196,8 @@ def read_touch_events(device):
                             and gesture_start_time is not None
                             and time.monotonic() - gesture_start_time < 0.25
                             and gesture_max_movement < 30
+                            and gesture_inside_touchpad 
+                            and mouse_active.is_set()
                         ):
                             queued = worker.queue_mouse("click", {"button": "right"})
                             logging.info("Right click queued: %s", queued)
@@ -184,6 +206,7 @@ def read_touch_events(device):
                         gesture_start_positions = {}
                         gesture_max_movement = 0
                         gesture_type = None
+                        gesture_inside_touchpad = False
 
                     prev_touch_slots = {
                         slot: data.copy()
