@@ -50,6 +50,7 @@ pressed_keys = set()
 latched_modifiers = set()
 modifier_order = []
 deferred_modifiers = set()
+caps_lock_active = False ## This line was written by the handheld!
 
 
 def draw_tabs(screen, selected_tab):
@@ -481,6 +482,8 @@ def draw_keyboard(screen, connection_status):
     return keyboard_key_rects
 
 def handle_key_down(key):
+    global caps_lock_active
+    
     if key in pressed_keys:
         return
 
@@ -488,6 +491,9 @@ def handle_key_down(key):
 
     if queue_keyboard("key_down", {"key": pc_key}):
         pressed_keys.add(key)
+
+        if key == "caps_lock":
+            caps_lock_active = not caps_lock_active
 
         if key in MODIFIER_KEYS and key not in modifier_order:
             modifier_order.append(key)
