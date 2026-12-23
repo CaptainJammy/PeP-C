@@ -1,6 +1,8 @@
 import logging
 import threading
+import time
 from select import select
+from src.network import worker
 import sys
 if sys.platform == "linux":
     from evdev import InputDevice, ecodes
@@ -20,13 +22,24 @@ def initialize_touch():
         logging.exception("Failed to initialize touchscreen")
         return None
 
+# var init for touch events
 touch_slots = {}
 prev_touch_slots = {}
 current_slot = 0
 
+# var init for gestures
+gesture_start_time = None
+gesture_start_positions = {}
+gesture_max_movement = 0
+gesture_type = None
+
 def read_touch_events(device):
     global current_slot
     global prev_touch_slots
+    global gesture_start_time
+    global gesture_start_positions
+    global gesture_max_movement
+    global gesture_type
 
     logging.info("Touch event reader started")
 
@@ -67,27 +80,70 @@ def read_touch_events(device):
 
             elif event.type == ecodes.EV_SYN:
                 if event.code == ecodes.SYN_REPORT: # If event report is finished
-                    for slot in touch_slots:
-                        if slot not in prev_touch_slots:
-                            continue
+                    if gesture_start_time is None and touch_slots: # gesture started?
+                        gesture_start_time = time.monotonic()
+                        gesture_start_positions = {
+                            slot: data.copy()
+                            for slot, data in touch_slots.items()
+                        }
+                        gesture_max_movement = 0
+                        gesture_type = len(touch_slots)
 
-                        if None in (
-                            touch_slots[slot]["x"],
-                            touch_slots[slot]["y"],
-                            prev_touch_slots[slot]["x"],
-                            prev_touch_slots[slot]["y"]
-                        ):
-                            continue
+                    if gesture_type == 1 and len(touch_slots) >= 2: #If a second finger is put down
+                        gesture_type = 2
+                        gesture_start_time = time.monotonic()
+                        gesture_start_positions = {
+                            slot: data.copy()
+                            for slot, data in touch_slots.items()
+                        }
+                        gesture_max_movement = 0
 
-                        dx = touch_slots[slot]["x"] - prev_touch_slots[slot]["x"]
-                        dy = touch_slots[slot]["y"] - prev_touch_slots[slot]["y"]
 
-                        print(f"slot {slot}: dx={dx}, dy={dy}")
+                    if gesture_start_time is not None: #calculate gesture
+                            if gesture_type == 1: #If one finger down track first touch slot, else track all
+                                slots_to_track = list(touch_slots)[:1]
+                            else:
+                                slots_to_track = list(touch_slots)
+
+                            movement_x = []
+                            movement_y = []
+
+                            for slot in slots_to_track:
+                                if slot not in prev_touch_slots:
+                                    continue
+
+                                current = touch_slots[slot]
+                                prev = prev_touch_slots[slot]
+
+                                if None in (
+                                    prev["x"],
+                                    prev["y"],
+                                    current["x"],
+                                    current["y"]
+                                ):
+                                    continue
+
+                                movement_x.append(current["x"] - prev["x"])
+                                movement_y.append(current["y"] - prev["y"])
+
+                            if movement_x: #If x moved calculate average of all fingers moved as dx/dy (Go 8th grade geometry class! Use midpoint formula! # A One-Hit KO!)
+                                dx = sum(movement_x) / len(movement_x)
+                                dy = sum(movement_y) / len(movement_y)
+
+                    if gesture_type == 1 and (dx != 0 or dy != 0): #If one finger and we moved, add in thresholds later
+                        worker.queue_mouse("move_pointer", {"dx": round(dx), "dy": round(dy)})
+
+                    if not touch_slots:
+                        gesture_start_time = None
+                        gesture_start_positions = {}
+                        gesture_max_movement = 0
+                        gesture_type = None
 
                     prev_touch_slots = {
                         slot: data.copy()
                         for slot, data in touch_slots.items()
                     }
+
                     
 
 
