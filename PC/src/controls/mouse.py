@@ -28,7 +28,7 @@ def scroll(payload):
     dy = payload.get("dy")
     try:
         if dy:
-            pyautogui.scroll(dy)
+            pyautogui.scroll(round(dy))
         return {"success": True}
     except Exception:
         logging.exception("Mouse scroll failed")
