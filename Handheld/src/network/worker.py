@@ -26,6 +26,7 @@ command_queue = queue.Queue()
 volume_queue = queue.Queue()
 media_state_queue = queue.Queue()
 mouse_queue = queue.Queue()
+keyboard_queue = queue.Queue()
 
 shutdown_event = threading.Event()
 
@@ -72,6 +73,24 @@ def queue_mouse(message_type, payload):
             return False
 
     mouse_queue.put({
+        "type": message_type,
+        "payload": payload
+    })
+
+    return True
+
+def queue_keyboard(message_type, payload):
+    if message_type not in ("key_down", "key_up"):
+        raise ValueError(f"Invalid keyboard command: {message_type}")
+
+    if not isinstance(payload, dict):
+        raise TypeError("Payload must be a dictionary")
+
+    with state_lock:
+        if not connection_status["connected"]:
+            return False
+
+    keyboard_queue.put({
         "type": message_type,
         "payload": payload
     })
@@ -251,6 +270,20 @@ def network_worker(host, port):
                                 except (OSError, ValueError) as e:
                                     logging.warning("Mouse command failed: %s", e)
                                     raise
+
+                    while True:
+                        try:
+                            command = keyboard_queue.get_nowait()
+                        except queue.Empty:
+                            break
+
+                        try:
+                            response = send_request(socket_client, command["type"], command["payload"], timeout=5)
+                            if response.get("type") == "error":
+                                logging.warning("Keyboard command failed: %s", response.get("payload", {}))
+                        except (OSError, ValueError) as e:
+                            logging.warning("Keyboard command failed: %s", e)
+                            raise
 
                     shutdown_event.wait(0.1)
 

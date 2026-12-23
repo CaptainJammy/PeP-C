@@ -1,8 +1,12 @@
 import pygame
 import logging
 from src.components.header import draw_header
+<<<<<<< Updated upstream
+=======
+from src.components.keyboard import KEYMAP, draw_keyboard as draw_keyboard_component
+>>>>>>> Stashed changes
 from src.assets import load_font, load_image
-from src.network.worker import queue_command
+from src.network.worker import queue_command, queue_keyboard
 from datetime import datetime
 from src.network.wol import send_magic_packet
 
@@ -44,6 +48,8 @@ volume_waiting_for_update = False
 
 playback_state = "Unavailable"
 muted_state = None
+
+pressed_keys = set()
 
 
 def draw_tabs(screen, selected_tab):
@@ -115,6 +121,11 @@ def draw_controls(screen, connection_status, selected_tab, volume, media_state, 
     elif selected_tab==2:
         draw_maincard(screen)
         draw_mouse(screen, connection_status, 255)
+<<<<<<< Updated upstream
+=======
+    elif selected_tab==3:
+        return draw_keyboard(screen, connection_status)
+>>>>>>> Stashed changes
 
 ## --------------------- MEDIA ---------------------
 
@@ -457,3 +468,43 @@ def draw_mouse(screen, connection_status, mouse_hint_alpha):
         screen.blit(connection_hint_text, (720, 187))
 
 
+<<<<<<< Updated upstream
+=======
+## --------------------- KEYBOARD ---------------------
+def draw_keyboard(screen, connection_status):
+    hint_font = load_font("Inter_18pt-Regular.ttf", 12)
+
+    if not connection_status.get("connected"):
+        hint = "Connect to enable keyboard input"
+        screen.blit(hint_font.render(hint, True, MUTED), (48, 552))
+
+    keyboard_font = load_font("Inter_18pt-SemiBold.ttf", 12)
+    keyboard_key_rects = draw_keyboard_component(screen, keyboard_font, pressed_keys)
+
+    return keyboard_key_rects
+
+def handle_key_down(key):
+    if key in pressed_keys:
+        return
+
+    pc_key = KEYMAP.get(key, key)
+
+    if queue_keyboard("key_down", {"key": pc_key}):
+        pressed_keys.add(key)
+
+def handle_key_up(key):
+    if key not in pressed_keys:
+        return
+
+    pc_key = KEYMAP.get(key, key)
+
+    if queue_keyboard("key_up", {"key": pc_key}):
+        pressed_keys.remove(key)
+
+def get_keyboard_key(position, key_rects):
+    for key, rect in key_rects.items():
+        if rect.collidepoint(position):
+            return key
+
+    return None
+>>>>>>> Stashed changes
