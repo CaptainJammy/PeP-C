@@ -279,8 +279,12 @@ def network_worker(host, port):
 
                         try:
                             response = send_request(socket_client, command["type"], command["payload"], timeout=5)
-                            if response.get("type") == "error":
-                                logging.warning("Keyboard command failed: %s", response.get("payload", {}))
+                            if response.get("type") != "success":
+                                logging.warning("Keyboard command %s returned unexpected response", command["type"], response)
+                            elif not response.get("payload", {}).get("success", false):
+                                logging.warning("Keyboard command %s failed on PC: key = %s", command["type"], command["payload"].get("key"))
+                            else:
+                                logging.info("Keyboard command %s succeeded: key=%s", command["type"], command["payload"].get("key"))
                         except (OSError, ValueError) as e:
                             logging.warning("Keyboard command failed: %s", e)
                             raise

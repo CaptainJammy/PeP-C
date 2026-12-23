@@ -485,6 +485,12 @@ def handle_key_down(key):
     if queue_keyboard("key_down", {"key": pc_key}):
         pressed_keys.add(key)
 
+    logging.info(
+        "Keyboard state: pressed=%s, latched=%s",
+        pressed_keys,
+        latched_modifiers
+    )
+
 def handle_key_up(key):
     if key not in pressed_keys:
         return
