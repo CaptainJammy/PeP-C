@@ -57,6 +57,7 @@ def read_touch_events(device):
     global gesture_start_positions
     global gesture_max_movement
     global gesture_type
+    global gesture_inside_touchpad
 
     logging.info("Touch event reader started")
 
@@ -100,12 +101,13 @@ def read_touch_events(device):
                     if gesture_start_time is None and touch_slots: # gesture started?
                         if mouse_active.is_set():
                             first_touch = next(iter(touch_slots.values()))
-                            screen_x, screen_y = touch_to_screen(
-                                first_touch["x"],
-                                first_touch["y"]
-                            )
+                            if first_touch["x"] is not None and first_touch["y"] is not None:
+                                screen_x, screen_y = touch_to_screen(
+                                    first_touch["x"],
+                                    first_touch["y"]
+                                )
 
-                            gesture_inside_touchpad = (48 <= screen_x <= 976 and 221 <= screen_y <= 561)
+                                gesture_inside_touchpad = (48 <= screen_x <= 976 and 221 <= screen_y <= 561)
                         else:
                             gesture_inside_touchpad = False
                         
