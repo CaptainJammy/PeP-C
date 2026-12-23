@@ -64,6 +64,7 @@ handlers = {
     "scroll": mouse.scroll,
     "key_down": keyboard.key_down,
     "key_up": keyboard.key_up,
+    "get_caps_lock_state": keyboard.get_caps_lock_state,
 }
 
 response_types = {
@@ -84,6 +85,7 @@ response_types = {
     "scroll": "success",
     "key_down": "success",
     "key_up": "success",
+    "get_caps_lock_state": "success",
 }
 
 
