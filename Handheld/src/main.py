@@ -24,8 +24,9 @@ def main():
                     args=(touch_thread,),
                     daemon=True
                 )
-                touch_thread.start()
             )
+
+            touch_thread.start()
 
         host = config["pc"]["host"]
         port = config["pc"]["port"]
