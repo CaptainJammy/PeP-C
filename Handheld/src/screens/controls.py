@@ -488,6 +488,7 @@ def handle_key_down(key):
 def handle_key_up(key):
     if key not in pressed_keys:
         return
+    
     if key in MODIFIER_KEYS:
         if key in latched_modifiers:
             pc_key = KEYMAP.get(key, key)
@@ -495,12 +496,9 @@ def handle_key_up(key):
             if queue_keyboard("key_up", {"key": pc_key}):
                 pressed_keys.remove(key)
 
-                for modifier in list(latched_modifiers):
-                    modifier_key = KEYMAP.get(modifier, modifier)
-
-                    if queue_keyboard("key_up", {"key": modifier_key}):
-                        pressed_keys.remove(modifier)
-                        latched_modifiers.remove(modifier)
+                if queue_keyboard("key_up", {"key": modifier_key}):
+                    pressed_keys.remove(key)
+                    latched_modifiers.remove(key)
         else:
             latched_modifiers.add(key)
 
