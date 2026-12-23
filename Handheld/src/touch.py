@@ -165,7 +165,7 @@ def read_touch_events(device):
                         if (
                             gesture_type == 1
                             and gesture_start_time is not None
-                            and time.monotonic - gesture_start_time < 0.25
+                            and time.monotonic() - gesture_start_time < 0.25
                             and gesture_max_movement < 30
                         ):
                             queued = worker.queue_mouse("click", {"button": "left"})
