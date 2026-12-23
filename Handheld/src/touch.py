@@ -162,7 +162,16 @@ def read_touch_events(device):
                         if movement_x: #If x moved calculate average of all fingers moved as dx/dy (Go 8th grade geometry class! Use midpoint formula! # A One-Hit KO!)
                             dx = sum(movement_x) / len(movement_x)
                             dy = sum(movement_y) / len(movement_y)
-                            gesture_inside_touchpad = (48 <= screen_x <= 976 and 221 <= screen_y <= 561)
+
+
+                            first_touch = next(iter(touch_slots.values()))
+                            if first_touch["x"] is not None and first_touch["y"] is not None:
+                                screen_x, screen_y = touch_to_screen(
+                                    first_touch["x"],
+                                    first_touch["y"]
+                                )
+
+                                gesture_inside_touchpad = (48 <= screen_x <= 976 and 221 <= screen_y <= 561)
 
                         movement = (dx ** 2 + dy ** 2) ** 0.5
                         gesture_max_movement = max(gesture_max_movement, movement)
