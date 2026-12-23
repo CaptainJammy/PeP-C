@@ -26,7 +26,7 @@ def initialize_touch():
 
         else:
             raise FileNotFoundError("Touchscreen 'wch Touch' not found")
-        logging.info("Touchscreen initialized: %s (%s)", device.name, device.event)
+        logging.info("Touchscreen initialized: %s (%s)", device.name, device.path)
         return device
     except OSError:
         logging.exception("Failed to initialize touchscreen")
