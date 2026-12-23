@@ -101,7 +101,7 @@ def read_touch_events(device):
                         if mouse_active.is_set():
                             first_touch = next(iter(touch_slots.values()))
                             screen_x, screen_y = touch_to_screen(
-                                first_touch["x"]
+                                first_touch["x"],
                                 first_touch["y"]
                             )
 
