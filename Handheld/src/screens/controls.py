@@ -474,7 +474,9 @@ def draw_keyboard(screen, connection_status):
         screen.blit(hint_font.render(hint, True, MUTED), (48, 552))
 
     keyboard_font = load_font("Inter_18pt-SemiBold.ttf", 12)
-    keyboard_key_rects = draw_keyboard_component(screen, keyboard_font, pressed_keys)
+
+    shift_active = any(key in pressed_keys for key in ("left_shift", "right_shift"))
+    keyboard_key_rects = draw_keyboard_component(screen, keyboard_font, pressed_keys, shift_active)
 
     return keyboard_key_rects
 

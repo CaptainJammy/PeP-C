@@ -46,6 +46,30 @@ NUMBER_KEYS = [
     ("Backspace", "backspace", 110.08),
 ]
 
+SHIFTED_LABELS = {
+    "`": "~",
+    "1": "!",
+    "2": "@",
+    "3": "#",
+    "4": "$",
+    "5": "%",
+    "6": "^",
+    "7": "&",
+    "8": "*",
+    "9": "(",
+    "0": ")",
+    "-": "_",
+    "=": "+",
+    "[": "{",
+    "]": "}",
+    "\\": "|",
+    ";": ":",
+    "'": '"',
+    ",": "<",
+    ".": ">",
+    "/": "?"
+}
+
 QWERTY_KEYS = [
     ("Tab", "tab", 88.4),
     ("Q", "q", LETTER_KEY_WIDTH),
@@ -190,24 +214,25 @@ def draw_key(screen, x, y, width, height, label, font, pressed=False):
 
     return rect
 
-def draw_key_row(screen, keys, x, y, key_height, gap, font, pressed_keys):
+def draw_key_row(screen, keys, x, y, key_height, gap, font, pressed_keys, shift_active):
     key_rects = {}
 
     for label, key_id, width in keys:
-        rect = draw_key(screen, x, y, width, key_height, label, font, pressed=key_id in pressed_keys)
+        display_label = SHIFTED_LABELS.get(label, label) if shift_active else label
+        rect = draw_key(screen, x, y, width, key_height, display_label, font, pressed=key_id in pressed_keys)
 
         key_rects[key_id] = rect
         x += width + gap
     return key_rects
 
-def draw_keyboard(screen, font, pressed_keys=None):
+def draw_keyboard(screen, font, pressed_keys=None, shift_active=False):
     if pressed_keys == None:
         pressed_keys = set()
 
     key_rects = {}
 
     for row, y in KEYBOARD_ROWS:
-        row_rects = draw_key_row(screen, row, KEYBOARD_X, y, FUNCTION_KEY_HEIGHT if y == 484 else STANDARD_KEY_HEIGHT, FUNCTION_KEY_GAP if y == 484 else STANDARD_KEY_GAP, font, pressed_keys)
+        row_rects = draw_key_row(screen, row, KEYBOARD_X, y, FUNCTION_KEY_HEIGHT if y == 484 else STANDARD_KEY_HEIGHT, FUNCTION_KEY_GAP if y == 484 else STANDARD_KEY_GAP, font, pressed_keys, shift_active)
 
         key_rects.update(row_rects)
 
