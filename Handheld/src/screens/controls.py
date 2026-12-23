@@ -47,7 +47,7 @@ playback_state = "Unavailable"
 muted_state = None
 
 pressed_keys = set()
-latched_modifers = set()
+latched_modifiers = set()
 
 
 def draw_tabs(screen, selected_tab):
@@ -489,20 +489,20 @@ def handle_key_up(key):
     if key not in pressed_keys:
         return
     if key in MODIFIER_KEYS:
-        if key in latched_modifers:
+        if key in latched_modifiers:
             pc_key = KEYMAP.get(key, key)
 
             if queue_keyboard("key_up", {"key": pc_key}):
                 pressed_keys.remove(key)
 
-                for modifer in list(latched_modifers):
-                    modifer_key = KEYMAP.get(modifer, modifer)
+                for modifier in list(latched_modifiers):
+                    modifier_key = KEYMAP.get(modifier, modifier)
 
-                    if queue_keyboard("key_up": {"key": modifer_key}):
-                    pressed_keys.remove(modifer)
-                    latched_modifers.remove(key)
+                    if queue_keyboard("key_up", {"key": modifier_key}):
+                        pressed_keys.remove(modifier)
+                        latched_modifiers.remove(modifier)
         else:
-            latched_modifers.add(key)
+            latched_modifiers.add(key)
 
         return
 
