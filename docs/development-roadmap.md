@@ -38,7 +38,7 @@ Create five main screens:
 - [x] Media Controls
 - [x] System power commands
 - [x] Wake on Lan functionality
-- [ ] Basic mouse functionality
+- [x] Basic mouse functionality
 - [ ] Basic keyboard functionality
 
 ## Later goals
@@ -52,6 +52,8 @@ Create five main screens:
 ### 8. Testing/Finalization
 
 - [ ] Test full system with peer review (both tech friends and normal friends)
+- [ ] Optimize for network throughput, specifically to improve input responsiveness
+- [ ] Add ability to connect nonlocally
 - [ ] Resolve bugs
 - [ ] Finalize startup behavior
 - [ ] Polish UI

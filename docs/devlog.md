@@ -279,3 +279,30 @@
 - Implement basic mouse controls
 - Implement basic keyboard controls
 - Start development on PC Status and Settings screens
+
+## 12/23/26
+
+- Implemented touchscreen inpuit handling using Python's evdev library
+- Added automatic discovery and initialization of the WCH touchscreen device
+- Implemented a dedicated background thread for reading touchscreen events
+- Added multitouch tracking using Linux multitouch slots and tracking IDs
+- Implemented touchscreen input with existing network worker
+- Added single-finger pointer movement and left clicking
+- Added two-finger vertical scrolling and right clicking
+- Added mouse movement and scrolling event aggregation to reduce unnecessary network requests
+- Restricted mouse functionality to the Mouse tab in the Controls screen inside the touchpad rectangle
+- Configured Pygame interface to launch in fullscreen mode
+
+### Today's Tests
+- Verified touchscreen device discovery and initialization on the Raspberry Pi
+- Confirmed successful touchscreen event reading through evdev
+- Verified single and double finger movement on the PC
+- Verified tap detection (both single and double clicks)
+- Confirmed that dragging moves pointer without clicking
+- Confirmed holding a finger does not click
+- Verified mouse functionality is disabled outside of the controls tab
+- Verified touch gestures both beginning and moving outside the touchpad rectangle do not activate mouse controls
+
+### Next Steps
+- Basic keyboard UI and functionality
+- Begin development of the PC Status screen
