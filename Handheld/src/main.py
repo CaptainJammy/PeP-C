@@ -5,6 +5,7 @@ import threading
 from src.app import initialize
 from src.ui import run_ui
 from src.network import worker
+from src import touch
 
 
 def main():
@@ -12,6 +13,9 @@ def main():
 
     try:
         config = initialize()
+
+        touch_device = touch.initialize_touch()
+        print(touch_device)
 
         host = config["pc"]["host"]
         port = config["pc"]["port"]
