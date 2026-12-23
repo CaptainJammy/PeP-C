@@ -48,6 +48,8 @@ muted_state = None
 
 pressed_keys = set()
 latched_modifiers = set()
+modifier_order = []
+deferred_modifiers = set()
 
 
 def draw_tabs(screen, selected_tab):
@@ -485,6 +487,9 @@ def handle_key_down(key):
     if queue_keyboard("key_down", {"key": pc_key}):
         pressed_keys.add(key)
 
+        if key in MODIFIER_KEYS and key not in modifier_order:
+            modifier_order.append(key)
+
     logging.info(
         "Keyboard state: pressed=%s, latched=%s",
         pressed_keys,
@@ -499,12 +504,34 @@ def handle_key_up(key):
         pc_key = KEYMAP.get(key, key)
 
         if key in latched_modifiers:
+            if modifier_order and key != modifier_order[0]:
+                deferred_modifiers.add(key)
+                logging.info("Deferred modifier release: %s", key)
+                return
+
             if queue_keyboard("key_up", {"key": pc_key}):
                 pressed_keys.remove(key)
                 latched_modifiers.remove(key)
+                modifier_order.remove(key)
+
+                logging.info("Keyboard state after modifier release: pressed=%s, latched=%s, order=%s", pressed_keys, latched_modifiers, modifier_order)
+
+                while modifier_order and modifier_order[0] in deferred_modifiers:
+                    deferred_key = modifier_order[0]
+                    deferred_pc_key = KEYMAP.get(deferred_key, deferred_key)
+
+                    if not queue_keyboard("key_up", {"key": deferred_pc_key}):
+                        break
+
+                    pressed_keys.remove(deferred_key)
+                    latched_modifiers.remove(deferred_key)
+                    deferred_modifiers.remove(deferred_key)
+                    modifier_order.remove(deferred_key)
+
+                    logging.info("Released deferred modifier: %s", deferred_key)
         else:
             latched_modifiers.add(key)
-        logging.info("Keyboard state after modifier release: pressed=%s, latched=%s", pressed_keys, latched_modifiers)
+        logging.info("Keyboard state after modifier release: pressed=%s, latched=%s, order=%s", pressed_keys, latched_modifiers, modifier_order)
 
         return
 
@@ -512,7 +539,7 @@ def handle_key_up(key):
 
     if queue_keyboard("key_up", {"key": pc_key}):
         pressed_keys.remove(key)
-        logging.info("Keyboard state after key release: pressed=%s, latched=%s", pressed_keys, latched_modifiers)
+        logging.info("Keyboard state after key release: pressed=%s, latched=%s, order=%s", pressed_keys, latched_modifiers, modifier_order)
 
 def get_keyboard_key(position, key_rects):
     for key, rect in key_rects.items():
