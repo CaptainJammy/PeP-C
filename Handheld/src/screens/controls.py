@@ -51,6 +51,7 @@ latched_modifiers = set()
 modifier_order = []
 deferred_modifiers = set()
 caps_lock_active = False ## This line was written by the handheld!
+previous_keyboard_connection = False
 
 
 def draw_tabs(screen, selected_tab):
@@ -468,6 +469,16 @@ def draw_mouse(screen, connection_status, mouse_hint_alpha):
 
 ## --------------------- KEYBOARD ---------------------
 def draw_keyboard(screen, connection_status):
+    global caps_lock_active, previous_keyboard_connection
+
+    connected = connection_status.get("connected", False)
+
+    if connected and not previous_keyboard_connection:
+        caps_lock_active = False
+        logging.info("Keyboard state synchronized: Caps Lock off")
+
+    previous_keyboard_connection = connected
+
     hint_font = load_font("Inter_18pt-Regular.ttf", 12)
 
     if not connection_status.get("connected"):

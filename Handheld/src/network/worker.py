@@ -112,12 +112,33 @@ def network_worker(host, port):
             try:
                 socket_client = connect_to_server(host, port)
 
+                logging.info("Connected to PC.")
+
+                response = send_request(socket_client, "get_caps_lock_state", timeout=5)
+                if response.get("type") != "success" or not response.get("payload", {}).get("success"):
+                    raise ConnectionError("Unable to retrieve Caps Lock state")
+
+                caps_lock_active = response["payload"].get("active")
+
+                if caps_lock_active:
+                    key_down_response = send_request(socket_client, "key_down", {"key": "capslock"}, timeout=5)
+
+                    if key_down_response.get("type") != "success" or not key_down_response.get("payload", {}).get("success"):
+                        raise ConnectionError("Unable to turn Caps Lock off")
+
+                    key_up_response = send_request(socket_client, "key_up", {"key": "capslock"}, timeout=5)
+
+                    if key_up_response.get("type") != "success" or not key_up_response.get("payload", {}).get("success"):
+                        raise ConnectionError("Unable to release Caps Lock")
+
+                    logging.info("Caps Lock was enabled on PC. Turned it off")
+                else:
+                    logging.info("Caps Lock was already disabled on PC.")
+
                 with state_lock:
                     connection_status["connected"] = True
                     connection_status["last_error"] = None
                     connection_status["last_connected"] = time.time()
-
-                logging.info("Connected to PC.")
 
                 command_queue.put({
                     "type": "get_volume",
