@@ -8,7 +8,7 @@ def key_down(payload):
         return {"success": False}
 
     try:
-        pyautogui.keydown(key)
+        pyautogui.keyDown(key)
         return {"success": True}
     except Exception:
         logging.exception("Keyboard key down failed")
@@ -21,7 +21,7 @@ def key_up(payload):
         return {"success": False}
 
     try:
-        pyautogui.keyup(key)
+        pyautogui.keyUp(key)
         return {"success": True}
     except Exception:
         logging.exception("Keyboard key up failed")
