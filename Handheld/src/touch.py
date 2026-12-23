@@ -70,6 +70,14 @@ def read_touch_events(device):
 
             event = device.read_one()
 
+            if event is not None:
+                logging.info(
+                    "Touch event: type=%s code=%s value=%s",
+                    event.type,
+                    event.code,
+                    event.value
+                )
+
             if event is None: # reset loop
                 continue
 
