@@ -87,6 +87,7 @@ def read_touch_events(device):
                     current_slot = event.value
 
                 elif event.code == ecodes.ABS_MT_TRACKING_ID:
+                    logging.info("Tracking ID: %s", event.value)
                     if event.value == -1: # If finger is removed
                         touch_slots.pop(current_slot, None)
                     else: #Update current touch slot
