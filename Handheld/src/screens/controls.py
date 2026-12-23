@@ -490,9 +490,9 @@ def handle_key_up(key):
         return
     
     if key in MODIFIER_KEYS:
-        if key in latched_modifiers:
-            pc_key = KEYMAP.get(key, key)
+        pc_key = KEYMAP.get(key, key)
 
+        if key in latched_modifiers:
             if queue_keyboard("key_up", {"key": pc_key}):
                 pressed_keys.remove(key)
                 latched_modifiers.remove(key)
