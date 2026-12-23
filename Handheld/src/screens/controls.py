@@ -504,6 +504,7 @@ def handle_key_up(key):
                 latched_modifiers.remove(key)
         else:
             latched_modifiers.add(key)
+        logging.info("Keyboard state after modifier release: pressed=%s, latched=%s", pressed_keys, latched_modifiers)
 
         return
 
@@ -511,6 +512,7 @@ def handle_key_up(key):
 
     if queue_keyboard("key_up", {"key": pc_key}):
         pressed_keys.remove(key)
+        logging.info("Keyboard state after key release: pressed=%s, latched=%s", pressed_keys, latched_modifiers)
 
 def get_keyboard_key(position, key_rects):
     for key, rect in key_rects.items():
