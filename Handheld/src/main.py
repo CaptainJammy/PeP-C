@@ -20,7 +20,7 @@ def main():
         if touch_device is not None:
             touch_thread = threading.Thread(
                 target=touch.read_touch_events,
-                args=(touch_thread,),
+                args=(touch_device,),
                 daemon=True
             )
 
