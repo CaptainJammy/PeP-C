@@ -214,12 +214,15 @@ def network_worker(host, port):
                         if mouse_commands:
                             mov_x = 0
                             mov_y = 0
+                            scroll_y = 0
                             pending_commands = []
 
                             for command in mouse_commands:
                                 if command["type"] == "move_pointer":
                                     mov_x += command["payload"].get("dx", 0)
                                     mov_y += command["payload"].get("dy", 0)
+                                elif command["type"] == "scroll":
+                                    scroll_y += command["payload"].get("dy", 0)
                                 else:
                                     pending_commands.append(command)
 
@@ -228,6 +231,11 @@ def network_worker(host, port):
                                         "type": "move_pointer",
                                         "payload": {"dx": mov_x, "dy": mov_y}
                                     })
+                            if scroll_y:
+                                pending_commands.insert(0, {
+                                    "type": "scroll",
+                                    "payload": {"dy": scroll_y}
+                                })
 
                             for command in pending_commands:
                                 try:
