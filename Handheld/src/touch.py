@@ -70,14 +70,6 @@ def read_touch_events(device):
 
             event = device.read_one()
 
-            if event is not None:
-                logging.info(
-                    "Touch event: type=%s code=%s value=%s",
-                    event.type,
-                    event.code,
-                    event.value
-                )
-
             if event is None: # reset loop
                 continue
 
@@ -87,7 +79,6 @@ def read_touch_events(device):
                     current_slot = event.value
 
                 elif event.code == ecodes.ABS_MT_TRACKING_ID:
-                    logging.info("Tracking ID: %s", event.value)
                     if event.value == -1: # If finger is removed
                         touch_slots.pop(current_slot, None)
                     else: #Update current touch slot
@@ -107,7 +98,6 @@ def read_touch_events(device):
 
             elif event.type == ecodes.EV_SYN:
                 if event.code == ecodes.SYN_REPORT: # If event report is finished
-                    logging.info("Gesture state: slots=%s, active=%s", touch_slots, mouse_active.is_set())
                     if gesture_start_time is None and touch_slots: # gesture started?
                         if mouse_active.is_set():
                             first_touch = next(iter(touch_slots.values()))
@@ -118,15 +108,6 @@ def read_touch_events(device):
                                 )
 
                                 gesture_inside_touchpad = (48 <= screen_x <= 976 and 221 <= screen_y <= 561)
-                                logging.info(
-                                    "Touch start: raw=(%s, %s), screen=(%s, %s), inside=%s, active=%s",
-                                    first_touch["x"],
-                                    first_touch["y"],
-                                    screen_x,
-                                    screen_y,
-                                    gesture_inside_touchpad,
-                                    mouse_active.is_set()
-                                )
                         else:
                             gesture_inside_touchpad = False
                         
@@ -181,6 +162,7 @@ def read_touch_events(device):
                         if movement_x: #If x moved calculate average of all fingers moved as dx/dy (Go 8th grade geometry class! Use midpoint formula! # A One-Hit KO!)
                             dx = sum(movement_x) / len(movement_x)
                             dy = sum(movement_y) / len(movement_y)
+                            gesture_inside_touchpad = (48 <= screen_x <= 976 and 221 <= screen_y <= 561)
 
                         movement = (dx ** 2 + dy ** 2) ** 0.5
                         gesture_max_movement = max(gesture_max_movement, movement)

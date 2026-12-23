@@ -251,11 +251,6 @@ def run_ui(config):
                         shutdown_success = None
         if current_screen == "controls" and selected_tab == 2:
             touch.mouse_active.set()
-            logging.info(
-                "Mouse activation check: screen=%s, tab=%s",
-                current_screen,
-                selected_tab
-            )
         else:
             touch.mouse_active.clear()
 
