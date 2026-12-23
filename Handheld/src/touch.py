@@ -100,38 +100,49 @@ def read_touch_events(device):
 
 
                     if gesture_start_time is not None: #calculate gesture
-                            if gesture_type == 1: #If one finger down track first touch slot, else track all
-                                slots_to_track = list(touch_slots)[:1]
-                            else:
-                                slots_to_track = list(touch_slots)
+                        if gesture_type == 1: #If one finger down track first touch slot, else track all
+                            slots_to_track = list(touch_slots)[:1]
+                        else:
+                            slots_to_track = list(touch_slots)
 
-                            movement_x = []
-                            movement_y = []
+                        movement_x = []
+                        movement_y = []
 
-                            for slot in slots_to_track:
-                                if slot not in prev_touch_slots:
-                                    continue
+                        for slot in slots_to_track:
+                            if slot not in prev_touch_slots:
+                                continue
 
-                                current = touch_slots[slot]
-                                prev = prev_touch_slots[slot]
+                            current = touch_slots[slot]
+                            prev = prev_touch_slots[slot]
 
-                                if None in (
-                                    prev["x"],
-                                    prev["y"],
-                                    current["x"],
-                                    current["y"]
-                                ):
-                                    continue
+                            if None in (
+                                prev["x"],
+                                prev["y"],
+                                current["x"],
+                                current["y"]
+                            ):
+                                continue
 
-                                movement_x.append(current["x"] - prev["x"])
-                                movement_y.append(current["y"] - prev["y"])
+                            movement_x.append(current["x"] - prev["x"])
+                            movement_y.append(current["y"] - prev["y"])
 
-                            if movement_x: #If x moved calculate average of all fingers moved as dx/dy (Go 8th grade geometry class! Use midpoint formula! # A One-Hit KO!)
-                                dx = sum(movement_x) / len(movement_x)
-                                dy = sum(movement_y) / len(movement_y)
+                        dx = 0
+                        dy = 0
+
+                        if movement_x: #If x moved calculate average of all fingers moved as dx/dy (Go 8th grade geometry class! Use midpoint formula! # A One-Hit KO!)
+                            dx = sum(movement_x) / len(movement_x)
+                            dy = sum(movement_y) / len(movement_y)
 
                     if gesture_type == 1 and (dx != 0 or dy != 0): #If one finger and we moved, add in thresholds later
-                        worker.queue_mouse("move_pointer", {"dx": round(dx), "dy": round(dy)})
+                        queued = worker.queue_mouse(
+                            "move_pointer",
+                            {"dx": round(dx), "dy": round(dy)}
+                        )
+
+                        logging.info(
+                            "Mouse movement: dx=%s, dy=%s, queued=%s",
+                            round(dx), round(dy), queued
+                        )
 
                     if not touch_slots:
                         gesture_start_time = None
