@@ -5,7 +5,7 @@ from select import select
 from src.network import worker
 import sys
 if sys.platform == "linux":
-    from evdev import InputDevice, ecodes
+    from evdev import InputDevice, ecodes, list_devices
 
 touch_stop_event = threading.Event()
 
@@ -15,8 +15,18 @@ def initialize_touch():
         return None
 
     try:
-        device = InputDevice("/dev/input/event0")
-        logging.info("Touchscreen initialized: %s", device.name)
+        for path in list_devices():
+            candidate = InputDevice(path)
+
+            if candidate.name == "wch Touch":
+                device = candidate
+                break
+
+            candidate.close()
+
+        else:
+            raise FileNotFoundError("Touchscreen 'wch Touch' not found")
+        logging.info("Touchscreen initialized: %s (%s)", device.name, device.event)
         return device
     except OSError:
         logging.exception("Failed to initialize touchscreen")
