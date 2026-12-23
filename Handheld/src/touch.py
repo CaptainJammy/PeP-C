@@ -108,6 +108,15 @@ def read_touch_events(device):
                                 )
 
                                 gesture_inside_touchpad = (48 <= screen_x <= 976 and 221 <= screen_y <= 561)
+                                logging.info(
+                                    "Touch start: raw=(%s, %s), screen=(%s, %s), inside=%s, active=%s",
+                                    first_touch["x"],
+                                    first_touch["y"],
+                                    screen_x,
+                                    screen_y,
+                                    gesture_inside_touchpad,
+                                    mouse_active.is_set()
+                                )
                         else:
                             gesture_inside_touchpad = False
                         
