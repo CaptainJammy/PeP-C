@@ -143,6 +143,9 @@ def read_touch_events(device):
                             dx = sum(movement_x) / len(movement_x)
                             dy = sum(movement_y) / len(movement_y)
 
+                        movement = (dx ** 2 + dy ** 2) ** 0.5
+                        gesture_max_movement = max(gesture_max_movement, movement)
+
                     if gesture_type == 1 and (dx != 0 or dy != 0): #If one finger and we moved, add in thresholds later
                         queued = worker.queue_mouse(
                             "move_pointer",
@@ -159,6 +162,15 @@ def read_touch_events(device):
                         logging.info("Mouse scrolling: dy=%s, queued=%s", round(dy), queued)
                         
                     if not touch_slots:
+                        if (
+                            gesture_type == 1
+                            and gesture_start_time is not None
+                            and time.monotonic - gesture_start_time < 0.25
+                            and gesture_max_movement < 30
+                        ):
+                            queued = worker.queue_mouse("click", {"button": "left"})
+                            logging.info("Left click queued: %s", queued)
+
                         gesture_start_time = None
                         gesture_start_positions = {}
                         gesture_max_movement = 0
