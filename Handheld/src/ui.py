@@ -1,6 +1,8 @@
 import pygame
 import queue
+import logging
 from src.network import worker
+from src import touch
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
 from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update, handle_tab_click, handle_wol_click, handle_sleep_click, handle_restart_click, handle_shutdown_click
@@ -15,7 +17,7 @@ SCREENS = {
 def init_ui():
     pygame.init()
 
-    screen = pygame.display.set_mode((1024, 600))
+    screen = pygame.display.set_mode((1024, 600), pygame.FULLSCREEN)
     pygame.display.set_caption("PeP-C Handheld")
 
     return screen
@@ -121,6 +123,7 @@ def run_ui(config):
 
                         if tab is not None:
                             selected_tab = tab
+                            logging.info("Selected controls tab: %s", selected_tab)
                             continue
 
                         if selected_tab == 0:
@@ -246,6 +249,11 @@ def run_ui(config):
                     if elapsed >= 5000:
                         shutdown_success_time = None
                         shutdown_success = None
+        if current_screen == "controls" and selected_tab == 2:
+            touch.mouse_active.set()
+        else:
+            touch.mouse_active.clear()
+
         # UI rendering
         if current_screen == "telemetry":
             SCREENS[current_screen](screen, telemetry_data, connection_status)
