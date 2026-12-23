@@ -107,6 +107,7 @@ def read_touch_events(device):
 
             elif event.type == ecodes.EV_SYN:
                 if event.code == ecodes.SYN_REPORT: # If event report is finished
+                    logging.info("Gesture state: slots=%s, active=%s", touch_slots, mouse_active.is_set())
                     if gesture_start_time is None and touch_slots: # gesture started?
                         if mouse_active.is_set():
                             first_touch = next(iter(touch_slots.values()))
