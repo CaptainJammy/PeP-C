@@ -1,10 +1,7 @@
 import pygame
 import logging
 from src.components.header import draw_header
-<<<<<<< Updated upstream
-=======
 from src.components.keyboard import KEYMAP, draw_keyboard as draw_keyboard_component
->>>>>>> Stashed changes
 from src.assets import load_font, load_image
 from src.network.worker import queue_command, queue_keyboard
 from datetime import datetime
@@ -121,11 +118,8 @@ def draw_controls(screen, connection_status, selected_tab, volume, media_state, 
     elif selected_tab==2:
         draw_maincard(screen)
         draw_mouse(screen, connection_status, 255)
-<<<<<<< Updated upstream
-=======
     elif selected_tab==3:
         return draw_keyboard(screen, connection_status)
->>>>>>> Stashed changes
 
 ## --------------------- MEDIA ---------------------
 
@@ -468,8 +462,6 @@ def draw_mouse(screen, connection_status, mouse_hint_alpha):
         screen.blit(connection_hint_text, (720, 187))
 
 
-<<<<<<< Updated upstream
-=======
 ## --------------------- KEYBOARD ---------------------
 def draw_keyboard(screen, connection_status):
     hint_font = load_font("Inter_18pt-Regular.ttf", 12)
@@ -507,4 +499,3 @@ def get_keyboard_key(position, key_rects):
             return key
 
     return None
->>>>>>> Stashed changes
