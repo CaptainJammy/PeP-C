@@ -99,7 +99,7 @@ HOME_KEYS = [
     ("K", "k", LETTER_KEY_WIDTH),
     ("L", "l", LETTER_KEY_WIDTH),
     (";", "semicolon", LETTER_KEY_WIDTH),
-    ("'", "'apostraphe'", LETTER_KEY_WIDTH),
+    ("'", "apostraphe", LETTER_KEY_WIDTH),
     ("Enter", "enter", 127.88)
 ]
 

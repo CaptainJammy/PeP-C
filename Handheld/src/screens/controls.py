@@ -477,13 +477,13 @@ def draw_keyboard(screen, connection_status):
     keyboard_font = load_font("Inter_18pt-SemiBold.ttf", 12)
 
     shift_active = any(key in pressed_keys for key in ("left_shift", "right_shift"))
-    keyboard_key_rects = draw_keyboard_component(screen, keyboard_font, pressed_keys, shift_active)
+    keyboard_key_rects = draw_keyboard_component(screen, keyboard_font, pressed_keys, shift_active, caps_lock_active)
 
     return keyboard_key_rects
 
 def handle_key_down(key):
     global caps_lock_active
-    
+
     if key in pressed_keys:
         return
 
@@ -494,15 +494,12 @@ def handle_key_down(key):
 
         if key == "caps_lock":
             caps_lock_active = not caps_lock_active
+            logging.info("Caps Lock toggled: %s", caps_lock_active)
 
         if key in MODIFIER_KEYS and key not in modifier_order:
             modifier_order.append(key)
 
-    logging.info(
-        "Keyboard state: pressed=%s, latched=%s",
-        pressed_keys,
-        latched_modifiers
-    )
+    logging.info("Keyboard state: pressed=%s, latched=%s", pressed_keys, latched_modifiers)
 
 def handle_key_up(key):
     if key not in pressed_keys:
