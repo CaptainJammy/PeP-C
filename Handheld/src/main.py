@@ -15,7 +15,17 @@ def main():
         config = initialize()
 
         touch_device = touch.initialize_touch()
-        print(touch_device)
+        touch_thread = None
+
+        if touch_device is not None:
+            touch_thread = threading.Thread(
+                target_thread = threading.Thread(
+                    tart=touch.read_touch_events,
+                    args=(touch_thread,),
+                    daemon=True
+                )
+                touch_thread.start()
+            )
 
         host = config["pc"]["host"]
         port = config["pc"]["port"]
@@ -45,6 +55,16 @@ def main():
 
             if network_thread.is_alive():
                 logging.warning("Network worker did not stop within timeout.")
+
+        touch.touch_stop_event.set()
+
+        if touch_thread is not None:
+            touch_thread.join(timeout=2)
+            if touch_thread.is_alive():
+                logging.warning("Touch reader did not stop within timeout")
+
+        if touch_device is not None:
+            touch_device.close()
 
     return 0
 
