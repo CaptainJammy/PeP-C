@@ -1,6 +1,7 @@
 import pygame
 import logging
 from src.components.header import draw_header
+from src.components.keyboard import draw_keyboard as draw_keyboard_component
 from src.assets import load_font, load_image
 from src.network.worker import queue_command
 from datetime import datetime
@@ -115,6 +116,8 @@ def draw_controls(screen, connection_status, selected_tab, volume, media_state, 
     elif selected_tab==2:
         draw_maincard(screen)
         draw_mouse(screen, connection_status, 255)
+    elif selected_tab==3:
+        draw_keyboard(screen, connection_status)
 
 ## --------------------- MEDIA ---------------------
 
@@ -457,3 +460,13 @@ def draw_mouse(screen, connection_status, mouse_hint_alpha):
         screen.blit(connection_hint_text, (720, 187))
 
 
+## --------------------- KEYBOARD ---------------------
+def draw_keyboard(screen, connection_status):
+    hint_font = load_font("Inter_18pt-Regular.ttf", 12)
+
+    if not connection_status.get("connected"):
+        hint = "Connect to enable keyboard input"
+        screen.blit(hint_font.render(hint, True, MUTED), (48, 552))
+
+    keyboard_font = load_font("Inter_18pt-SemiBold.ttf", 12)
+    draw_keyboard_component(screen, keyboard_font)
