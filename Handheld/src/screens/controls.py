@@ -495,10 +495,7 @@ def handle_key_up(key):
 
             if queue_keyboard("key_up", {"key": pc_key}):
                 pressed_keys.remove(key)
-
-                if queue_keyboard("key_up", {"key": pc_key}):
-                    pressed_keys.remove(key)
-                    latched_modifiers.remove(key)
+                latched_modifiers.remove(key)
         else:
             latched_modifiers.add(key)
 
