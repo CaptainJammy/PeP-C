@@ -1,7 +1,7 @@
 import pygame
 import logging
 from src.components.header import draw_header
-from src.components.keyboard import KEYMAP, draw_keyboard as draw_keyboard_component
+from src.components.keyboard import KEYMAP, MODIFIER_KEYS, draw_keyboard as draw_keyboard_component
 from src.assets import load_font, load_image
 from src.network.worker import queue_command, queue_keyboard
 from datetime import datetime
@@ -47,6 +47,7 @@ playback_state = "Unavailable"
 muted_state = None
 
 pressed_keys = set()
+latched_modifers = set()
 
 
 def draw_tabs(screen, selected_tab):
@@ -486,6 +487,23 @@ def handle_key_down(key):
 
 def handle_key_up(key):
     if key not in pressed_keys:
+        return
+    if key in MODIFIER_KEYS:
+        if key in latched_modifers:
+            pc_key = KEYMAP.get(key, key)
+
+            if queue_keyboard("key_up", {"key": pc_key}):
+                pressed_keys.remove(key)
+
+                for modifer in list(latched_modifers):
+                    modifer_key = KEYMAP.get(modifer, modifer)
+
+                    if queue_keyboard("key_up": {"key": modifer_key}):
+                    pressed_keys.remove(modifer)
+                    latched_modifers.remove(key)
+        else:
+            latched_modifers.add(key)
+
         return
 
     pc_key = KEYMAP.get(key, key)

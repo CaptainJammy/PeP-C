@@ -163,6 +163,17 @@ KEYMAP = {
     "page down": "pagedown"
 }
 
+MODIFIER_KEYS = {
+    "left_shift",
+    "right_shift",
+    "left_ctrl",
+    "right_ctrl",
+    "left_alt",
+    "right_alt",
+    "left_win",
+    "right_win"
+}
+
 def draw_key(screen, x, y, width, height, label, font, pressed=False):
     rect = pygame.Rect(x, y, width, height)
 
