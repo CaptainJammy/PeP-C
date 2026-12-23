@@ -137,7 +137,7 @@ KEYBOARD_ROWS = [
     (FUNCTION_KEYS, KEYBOARD_Y + 294),
 ]
 
-KEY_MAP = {
+KEYMAP = {
     "escape": "esc",
     "grave": "`",
     "minus": "-",
