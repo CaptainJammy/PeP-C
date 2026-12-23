@@ -214,7 +214,7 @@ def network_worker(host, port):
                         if mouse_commands:
                             mov_x = 0
                             mov_y = 0
-                            scroll_y = 0
+                            scroll_y = 0.0
                             pending_commands = []
 
                             for command in mouse_commands:

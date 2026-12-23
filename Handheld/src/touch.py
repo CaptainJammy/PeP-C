@@ -155,7 +155,7 @@ def read_touch_events(device):
                         )
 
                     elif gesture_type == 2 and dy != 0:
-                        queued = worker.queue_mouse("scroll", {"dy": round(dy)})
+                        queued = worker.queue_mouse("scroll", {"dy": dy})
                         logging.info("Mouse scrolling: dy=%s, queued=%s", round(dy), queued)
                         
                     if not touch_slots:
