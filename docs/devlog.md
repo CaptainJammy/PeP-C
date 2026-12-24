@@ -292,6 +292,15 @@
 - Added mouse movement and scrolling event aggregation to reduce unnecessary network requests
 - Restricted mouse functionality to the Mouse tab in the Controls screen inside the touchpad rectangle
 - Configured Pygame interface to launch in fullscreen mode
+- Created a reusable on-screen keyboard component
+- Implemented keyboard layout and visual key states
+- Integrated rendering into the controls screen
+- Connected keyboard to the existing network worker
+- Added keyboard press and release transmission
+- Added PC-side keyboard event processing
+- Implemented modifier key tracking and handling
+- Added Caps Lock state retrieval when establishing a connection
+- Integrated Caps Lock state sync into the UI
 
 ### Today's Tests
 - Verified touchscreen device discovery and initialization on the Raspberry Pi
@@ -302,7 +311,10 @@
 - Confirmed holding a finger does not click
 - Verified mouse functionality is disabled outside of the controls tab
 - Verified touch gestures both beginning and moving outside the touchpad rectangle do not activate mouse controls
+- Verified keyboard input transmission between the handheld and the PC companion
+- Confirmed successful Caps Lock state retrieval upon connection
+- Tested keyboard press and release handling
+- Verified modifer key interactions
 
 ### Next Steps
-- Basic keyboard UI and functionality
 - Begin development of the PC Status screen

@@ -28,7 +28,7 @@
 Create five main screens:
 
 - [x] Telemetry
-- [ ] Controls
+- [x] Controls
 - [ ] PC Status
 - [ ] Settings
 - [x] Home
@@ -39,7 +39,7 @@ Create five main screens:
 - [x] System power commands
 - [x] Wake on Lan functionality
 - [x] Basic mouse functionality
-- [ ] Basic keyboard functionality
+- [x] Basic keyboard functionality
 
 ## Later goals
 
