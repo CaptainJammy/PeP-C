@@ -46,6 +46,30 @@ NUMBER_KEYS = [
     ("Backspace", "backspace", 110.08),
 ]
 
+SHIFTED_LABELS = {
+    "`": "~",
+    "1": "!",
+    "2": "@",
+    "3": "#",
+    "4": "$",
+    "5": "%",
+    "6": "^",
+    "7": "&",
+    "8": "*",
+    "9": "(",
+    "0": ")",
+    "-": "_",
+    "=": "+",
+    "[": "{",
+    "]": "}",
+    "\\": "|",
+    ";": ":",
+    "'": '"',
+    ",": "<",
+    ".": ">",
+    "/": "?"
+}
+
 QWERTY_KEYS = [
     ("Tab", "tab", 88.4),
     ("Q", "q", LETTER_KEY_WIDTH),
@@ -124,8 +148,8 @@ FUNCTION_KEYS = [
     ("Del", "delete", FUNCTION_KEY_WIDTH),
     ("Home", "home", FUNCTION_KEY_WIDTH),
     ("End", "end", FUNCTION_KEY_WIDTH),
-    ("PgUp", "page up", FUNCTION_KEY_WIDTH),
-    ("PgDn", "page down", FUNCTION_KEY_WIDTH),
+    ("PgUp", "pageup", FUNCTION_KEY_WIDTH),
+    ("PgDn", "pagedown", FUNCTION_KEY_WIDTH),
 ]
 
 KEYBOARD_ROWS = [
@@ -136,6 +160,43 @@ KEYBOARD_ROWS = [
     (SPACEBAR_KEYS, KEYBOARD_Y + 232),
     (FUNCTION_KEYS, KEYBOARD_Y + 294),
 ]
+
+KEYMAP = {
+    "escape": "esc",
+    "grave": "`",
+    "minus": "-",
+    "equal": "=",
+    "left_bracket": "[",
+    "right_bracket": "]",
+    "backslash": "\\",
+    "semicolon": ";",
+    "apostraphe": "'",
+    "comma": ",",
+    "period": ".",
+    "slash": "/",
+    "caps_lock": "capslock",
+    "left_shift": "shiftleft",
+    "right_shift": "shiftright",
+    "left_ctrl": "ctrlleft",
+    "right_ctrl": "ctrlright",
+    "left_alt": "altleft",
+    "right_alt": "altright",
+    "left_win": "winleft",
+    "right_win": "winright",
+    "page up": "pageup",
+    "page down": "pagedown"
+}
+
+MODIFIER_KEYS = {
+    "left_shift",
+    "right_shift",
+    "left_ctrl",
+    "right_ctrl",
+    "left_alt",
+    "right_alt",
+    "left_win",
+    "right_win"
+}
 
 def draw_key(screen, x, y, width, height, label, font, pressed=False):
     rect = pygame.Rect(x, y, width, height)
@@ -153,24 +214,29 @@ def draw_key(screen, x, y, width, height, label, font, pressed=False):
 
     return rect
 
-def draw_key_row(screen, keys, x, y, key_height, gap, font, pressed_keys):
+def draw_key_row(screen, keys, x, y, key_height, gap, font, pressed_keys, shift_active, caps_lock_active):
     key_rects = {}
 
     for label, key_id, width in keys:
-        rect = draw_key(screen, x, y, width, key_height, label, font, pressed=key_id in pressed_keys)
+        if len(label) == 1 and label.isalpha():
+            uppercase_active = caps_lock_active ^ shift_active
+            display_label = label.upper() if uppercase_active else label.lower()
+        else:
+            display_label = SHIFTED_LABELS.get(label, label) if shift_active else label
+        rect = draw_key(screen, x, y, width, key_height, display_label, font, pressed=key_id in pressed_keys)
 
         key_rects[key_id] = rect
         x += width + gap
     return key_rects
 
-def draw_keyboard(screen, font, pressed_keys=None):
+def draw_keyboard(screen, font, pressed_keys=None, shift_active=False, caps_lock_active=False):
     if pressed_keys == None:
         pressed_keys = set()
 
     key_rects = {}
 
     for row, y in KEYBOARD_ROWS:
-        row_rects = draw_key_row(screen, row, KEYBOARD_X, y, FUNCTION_KEY_HEIGHT if y == 484 else STANDARD_KEY_HEIGHT, FUNCTION_KEY_GAP if y == 484 else STANDARD_KEY_GAP, font, pressed_keys)
+        row_rects = draw_key_row(screen, row, KEYBOARD_X, y, FUNCTION_KEY_HEIGHT if y == 484 else STANDARD_KEY_HEIGHT, FUNCTION_KEY_GAP if y == 484 else STANDARD_KEY_GAP, font, pressed_keys, shift_active, caps_lock_active)
 
         key_rects.update(row_rects)
 

@@ -3,7 +3,7 @@ import json
 import socket
 import ctypes
 from ..telemetry import get_cached_telemetry
-from ..controls import media, mouse
+from ..controls import media, mouse, keyboard
 
 def create_response(message_type, request_id, payload=None):
     if payload is None:
@@ -62,6 +62,9 @@ handlers = {
     "move_pointer": mouse.move_pointer,
     "click": mouse.click,
     "scroll": mouse.scroll,
+    "key_down": keyboard.key_down,
+    "key_up": keyboard.key_up,
+    "get_caps_lock_state": keyboard.get_caps_lock_state,
 }
 
 response_types = {
@@ -80,6 +83,9 @@ response_types = {
     "move_pointer": "success",
     "click": "success",
     "scroll": "success",
+    "key_down": "success",
+    "key_up": "success",
+    "get_caps_lock_state": "success",
 }
 
 
