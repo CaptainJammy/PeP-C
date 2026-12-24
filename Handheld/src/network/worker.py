@@ -26,6 +26,7 @@ command_queue = queue.Queue()
 volume_queue = queue.Queue()
 media_state_queue = queue.Queue()
 mouse_queue = queue.Queue()
+keyboard_queue = queue.Queue()
 
 shutdown_event = threading.Event()
 
@@ -78,6 +79,24 @@ def queue_mouse(message_type, payload):
 
     return True
 
+def queue_keyboard(message_type, payload):
+    if message_type not in ("key_down", "key_up"):
+        raise ValueError(f"Invalid keyboard command: {message_type}")
+
+    if not isinstance(payload, dict):
+        raise TypeError("Payload must be a dictionary")
+
+    with state_lock:
+        if not connection_status["connected"]:
+            return False
+
+    keyboard_queue.put({
+        "type": message_type,
+        "payload": payload
+    })
+
+    return True
+
 def network_worker(host, port):
     if not isinstance(host, str) or not host.strip():
         raise ValueError("Host must be a nonempty string.")
@@ -93,12 +112,33 @@ def network_worker(host, port):
             try:
                 socket_client = connect_to_server(host, port)
 
+                logging.info("Connected to PC.")
+
+                response = send_request(socket_client, "get_caps_lock_state", timeout=5)
+                if response.get("type") != "success" or not response.get("payload", {}).get("success"):
+                    raise ConnectionError("Unable to retrieve Caps Lock state")
+
+                caps_lock_active = response["payload"].get("active")
+
+                if caps_lock_active:
+                    key_down_response = send_request(socket_client, "key_down", {"key": "capslock"}, timeout=5)
+
+                    if key_down_response.get("type") != "success" or not key_down_response.get("payload", {}).get("success"):
+                        raise ConnectionError("Unable to turn Caps Lock off")
+
+                    key_up_response = send_request(socket_client, "key_up", {"key": "capslock"}, timeout=5)
+
+                    if key_up_response.get("type") != "success" or not key_up_response.get("payload", {}).get("success"):
+                        raise ConnectionError("Unable to release Caps Lock")
+
+                    logging.info("Caps Lock was enabled on PC. Turned it off")
+                else:
+                    logging.info("Caps Lock was already disabled on PC.")
+
                 with state_lock:
                     connection_status["connected"] = True
                     connection_status["last_error"] = None
                     connection_status["last_connected"] = time.time()
-
-                logging.info("Connected to PC.")
 
                 command_queue.put({
                     "type": "get_volume",
@@ -251,6 +291,24 @@ def network_worker(host, port):
                                 except (OSError, ValueError) as e:
                                     logging.warning("Mouse command failed: %s", e)
                                     raise
+
+                    while True:
+                        try:
+                            command = keyboard_queue.get_nowait()
+                        except queue.Empty:
+                            break
+
+                        try:
+                            response = send_request(socket_client, command["type"], command["payload"], timeout=5)
+                            if response.get("type") != "success":
+                                logging.warning("Keyboard command %s returned unexpected response", command["type"], response)
+                            elif not response.get("payload", {}).get("success", False):
+                                logging.warning("Keyboard command %s failed on PC: key = %s", command["type"], command["payload"].get("key"))
+                            else:
+                                logging.info("Keyboard command %s succeeded: key=%s", command["type"], command["payload"].get("key"))
+                        except (OSError, ValueError) as e:
+                            logging.warning("Keyboard command failed: %s", e)
+                            raise
 
                     shutdown_event.wait(0.1)
 

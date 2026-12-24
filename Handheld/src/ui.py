@@ -5,7 +5,7 @@ from src.network import worker
 from src import touch
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
-from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update, handle_tab_click, handle_wol_click, handle_sleep_click, handle_restart_click, handle_shutdown_click
+from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update, handle_tab_click, handle_wol_click, handle_sleep_click, handle_restart_click, handle_shutdown_click, get_keyboard_key, handle_key_down, handle_key_up
 
 
 SCREENS = {
@@ -64,7 +64,8 @@ def run_ui(config):
     shutdown_success = None
     shutdown_success_time = None
 
-    # Mouse vars init
+    # Keyboard vars init
+    active_keyboard_key = None
 
     # Message queue emptying
     running = True
@@ -163,6 +164,13 @@ def run_ui(config):
                                     shutdown_confirmation = True
                                     shutdown_confirmation_time = pygame.time.get_ticks()
 
+                        if selected_tab == 3 and connection_status.get("connected"):
+                            key = get_keyboard_key(event.pos, keyboard_key_rects)
+
+                            if key is not None:
+                                active_keyboard_key = key
+                                handle_key_down(key)
+
                 
                 if current_screen == "home":
                     handle_home_mouse_down(event)
@@ -179,6 +187,10 @@ def run_ui(config):
                     pass
 
             elif event.type == pygame.MOUSEBUTTONUP:
+                if event.button == 1 and active_keyboard_key is not None:
+                    handle_key_up(active_keyboard_key)
+                    active_keyboard_key = None
+                    
                 if current_screen == "home":
                     handle_home_mouse_up(event)
                     selected_app = handle_home_release(event)
@@ -187,7 +199,6 @@ def run_ui(config):
                         current_screen = str(selected_app)
                 elif current_screen == "controls" and event.button == 1:
                     handle_volume_mouse_up(event.pos)
-                    pass
                 continue
 
         # Fade WOL message
@@ -255,10 +266,12 @@ def run_ui(config):
             touch.mouse_active.clear()
 
         # UI rendering
+        keyboard_key_rects = {}
+
         if current_screen == "telemetry":
             SCREENS[current_screen](screen, telemetry_data, connection_status)
         elif current_screen == "controls":
-            SCREENS[current_screen](screen, connection_status, selected_tab, volume, media_state, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success)
+            keyboard_key_rects = SCREENS[current_screen](screen, connection_status, selected_tab, volume, media_state, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success)
         else:
             SCREENS[current_screen](screen, connection_status)
         pygame.display.flip()

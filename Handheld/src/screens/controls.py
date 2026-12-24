@@ -1,9 +1,9 @@
 import pygame
 import logging
 from src.components.header import draw_header
-from src.components.keyboard import draw_keyboard as draw_keyboard_component
+from src.components.keyboard import KEYMAP, MODIFIER_KEYS, draw_keyboard as draw_keyboard_component
 from src.assets import load_font, load_image
-from src.network.worker import queue_command
+from src.network.worker import queue_command, queue_keyboard
 from datetime import datetime
 from src.network.wol import send_magic_packet
 
@@ -45,6 +45,13 @@ volume_waiting_for_update = False
 
 playback_state = "Unavailable"
 muted_state = None
+
+pressed_keys = set()
+latched_modifiers = set()
+modifier_order = []
+deferred_modifiers = set()
+caps_lock_active = False ## This line was written by the handheld!
+previous_keyboard_connection = False
 
 
 def draw_tabs(screen, selected_tab):
@@ -117,7 +124,7 @@ def draw_controls(screen, connection_status, selected_tab, volume, media_state, 
         draw_maincard(screen)
         draw_mouse(screen, connection_status, 255)
     elif selected_tab==3:
-        draw_keyboard(screen, connection_status)
+        return draw_keyboard(screen, connection_status)
 
 ## --------------------- MEDIA ---------------------
 
@@ -462,6 +469,16 @@ def draw_mouse(screen, connection_status, mouse_hint_alpha):
 
 ## --------------------- KEYBOARD ---------------------
 def draw_keyboard(screen, connection_status):
+    global caps_lock_active, previous_keyboard_connection
+
+    connected = connection_status.get("connected", False)
+
+    if connected and not previous_keyboard_connection:
+        caps_lock_active = False
+        logging.info("Keyboard state synchronized: Caps Lock off")
+
+    previous_keyboard_connection = connected
+
     hint_font = load_font("Inter_18pt-Regular.ttf", 12)
 
     if not connection_status.get("connected"):
@@ -469,4 +486,80 @@ def draw_keyboard(screen, connection_status):
         screen.blit(hint_font.render(hint, True, MUTED), (48, 552))
 
     keyboard_font = load_font("Inter_18pt-SemiBold.ttf", 12)
-    draw_keyboard_component(screen, keyboard_font)
+
+    shift_active = any(key in pressed_keys for key in ("left_shift", "right_shift"))
+    keyboard_key_rects = draw_keyboard_component(screen, keyboard_font, pressed_keys, shift_active, caps_lock_active)
+
+    return keyboard_key_rects
+
+def handle_key_down(key):
+    global caps_lock_active
+
+    if key in pressed_keys:
+        return
+
+    pc_key = KEYMAP.get(key, key)
+
+    if queue_keyboard("key_down", {"key": pc_key}):
+        pressed_keys.add(key)
+
+        if key == "caps_lock":
+            caps_lock_active = not caps_lock_active
+            logging.info("Caps Lock toggled: %s", caps_lock_active)
+
+        if key in MODIFIER_KEYS and key not in modifier_order:
+            modifier_order.append(key)
+
+    logging.info("Keyboard state: pressed=%s, latched=%s", pressed_keys, latched_modifiers)
+
+def handle_key_up(key):
+    if key not in pressed_keys:
+        return
+    
+    if key in MODIFIER_KEYS:
+        pc_key = KEYMAP.get(key, key)
+
+        if key in latched_modifiers:
+            if modifier_order and key != modifier_order[0]:
+                deferred_modifiers.add(key)
+                logging.info("Deferred modifier release: %s", key)
+                return
+
+            if queue_keyboard("key_up", {"key": pc_key}):
+                pressed_keys.remove(key)
+                latched_modifiers.remove(key)
+                modifier_order.remove(key)
+
+                logging.info("Keyboard state after modifier release: pressed=%s, latched=%s, order=%s", pressed_keys, latched_modifiers, modifier_order)
+
+                while modifier_order and modifier_order[0] in deferred_modifiers:
+                    deferred_key = modifier_order[0]
+                    deferred_pc_key = KEYMAP.get(deferred_key, deferred_key)
+
+                    if not queue_keyboard("key_up", {"key": deferred_pc_key}):
+                        break
+
+                    pressed_keys.remove(deferred_key)
+                    latched_modifiers.remove(deferred_key)
+                    deferred_modifiers.remove(deferred_key)
+                    modifier_order.remove(deferred_key)
+
+                    logging.info("Released deferred modifier: %s", deferred_key)
+        else:
+            latched_modifiers.add(key)
+        logging.info("Keyboard state after modifier release: pressed=%s, latched=%s, order=%s", pressed_keys, latched_modifiers, modifier_order)
+
+        return
+
+    pc_key = KEYMAP.get(key, key)
+
+    if queue_keyboard("key_up", {"key": pc_key}):
+        pressed_keys.remove(key)
+        logging.info("Keyboard state after key release: pressed=%s, latched=%s, order=%s", pressed_keys, latched_modifiers, modifier_order)
+
+def get_keyboard_key(position, key_rects):
+    for key, rect in key_rects.items():
+        if rect.collidepoint(position):
+            return key
+
+    return None
