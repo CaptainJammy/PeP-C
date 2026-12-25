@@ -216,9 +216,11 @@ def draw_connection_details(screen, rect, connection_status):
     connected = connection_status.get("connected", False)
     pc_name = connection_status.get("pc_name") or "Not Connected"
     last_connected = connection_status.get("last_connected")
+    latency = connection_status.get("latency")
+    latency_text = f"{latency:.1f} ms" if latency is not None else "Measuring..."
 
     if last_connected:
-        last_connected = datetime.fromtimestamp(last_connected).strftime("%b, %d, %Y at %I:%M %p")
+        last_connected = datetime.fromtimestamp(last_connected).strftime("%b, %d, %Y %I:%M %p")
     else:
         last_connected = "Never"
 
@@ -228,12 +230,13 @@ def draw_connection_details(screen, rect, connection_status):
     details = [
         ("Connection", status_text, status_color),
         ("PC Name", pc_name, WHITE),
-        ("Last Connected", last_connected, WHITE)
+        ("Last Connected", last_connected, WHITE),
+        ("Latency", latency_text, CYAN)
     ]
 
     start_x = rect.x + 24
     start_y = rect.y + 65
-    column_gap = 300
+    column_gap = 220
 
     for index, (label, value, color) in enumerate(details):
         x = start_x + index * column_gap

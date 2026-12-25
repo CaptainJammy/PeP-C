@@ -10,6 +10,7 @@ connection_status = {
     "pc_name": None,
     "last_error": None,
     "last_connected": None,
+    "latency": None
 }
 
 telemetry_status = {
@@ -179,11 +180,17 @@ def network_worker(host, port):
                     current_time = time.monotonic()
 
                     if current_time - last_ping >= 2:
+                        ping_start = time.perf_counter()
+
                         response = send_request(socket_client, "ping", timeout=5)
+
+                        latency = (time.perf_counter() - ping_start) * 1000
 
                         if response.get("type") != "pong":
                             raise ConnectionError("Unexpected ping response.")
 
+                        with state_lock:
+                            connection_status["latency"] = latency
                         last_ping = time.monotonic()
 
                         pc_name = response.get("payload", {}).get("pc_name")
@@ -362,6 +369,7 @@ def network_worker(host, port):
                 with state_lock:
                     connection_status["connected"] = False
                     connection_status["last_error"] = str(e)
+                    connection_status["latency"] = None
 
                 logging.warning("Unable to connect to PC: %s", e)
 
