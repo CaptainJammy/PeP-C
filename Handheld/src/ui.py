@@ -6,12 +6,14 @@ from src import touch
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
 from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update, handle_tab_click, handle_wol_click, handle_sleep_click, handle_restart_click, handle_shutdown_click, get_keyboard_key, handle_key_down, handle_key_up
+from src.screens.pc_status import draw_pc_status
 
 
 SCREENS = {
     "home": draw_home,
     "telemetry": draw_telemetry,
-    "controls": draw_controls
+    "controls": draw_controls,
+    "pc_status": draw_pc_status
 }
 
 def init_ui():
