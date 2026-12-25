@@ -1,8 +1,10 @@
 import pygame
+from datetime import datetime
 
 from src.components.header import draw_header
 from src.components.launcher_state import LauncherState
 from src.assets import load_font
+from src.network.worker import get_system_info_status
 
 BACKGROUND = (10, 15, 61)
 WHITE = (241, 245, 255)
@@ -60,7 +62,7 @@ def draw_status_card(screen, rect, title):
 def calculate_content_height():
     return (CARD_GAP + 3 * CARD_HEIGHT + 3 * CARD_GAP)
 
-def draw_pc_status(screen, connection_status):
+def draw_pc_status(screen, connection_status, system_info):
     screen.fill(BACKGROUND)
 
     content_height = calculate_content_height()
@@ -79,6 +81,11 @@ def draw_pc_status(screen, connection_status):
     for index, title in enumerate(sections):
         rect = get_card_rect(index, PC_STATUS_STATE)
         draw_status_card(screen, rect, title)
+
+        if index == 0:
+            draw_connection_details(screen, rect, connection_status)
+        elif index == 1:
+            draw_system_info(screen, rect, system_info)
 
     screen.set_clip(old_clip)
 
@@ -198,3 +205,79 @@ def handle_pc_status_release(event):
     PC_STATUS_STATE.press_position = None
     PC_STATUS_STATE.last_pointer_y = None
     PC_STATUS_STATE.swiping = False
+
+def draw_connection_details(screen, rect, connection_status):
+    label_font = load_font("Inter_18pt-Regular.ttf", 13)
+    value_font = load_font("Inter_18pt-Bold.ttf", 17)
+
+    connected = connection_status.get("connected", False)
+    pc_name = connection_status.get("pc_name") or "Unknown"
+    last_connected = connection_status.get("last_connected")
+
+    if last_connected:
+        last_connected = datetime.fromtimestamp(last_connected).strftime("%b, %d, %Y at %I:%M %p")
+    else:
+        last_connected = "Never"
+
+    status_text = "Connected" if connected else "Disconnected"
+    status_color = (52, 211, 153) if connected else (248, 113, 113)
+
+    details = [
+        ("Connection", status_text, status_color),
+        ("PC Name", pc_name, WHITE),
+        ("Last Connected", last_connected, WHITE)
+    ]
+
+    start_x = rect.x + 24
+    start_y = rect.y + 65
+    column_gap = 300
+
+    for index, (label, value, color) in enumerate(details):
+        x = start_x + index * column_gap
+
+        label_surface = label_font.render(label, True, MUTED)
+        value_surface = value_font.render(value, True, color)
+
+        screen.blit(label_surface, (x, start_y))
+        screen.blit(value_surface, (x, start_y + 23))
+
+def truncate_text(text, font, max_width):
+    if font.size(text)[0] <= max_width:
+        return text
+
+    while text and font.size(text + "...")[0] > max_width:
+        text = text[:-1]
+
+    return text + "..."
+
+def draw_system_info(screen, rect, system_info):
+    label_font = load_font("Inter_18pt-Regular.ttf", 13)
+    value_font = load_font("Inter_18pt-Bold.ttf", 17)
+
+    if not system_info.get("available"):
+        value = "Waiting for system information..."
+        text_surface = value_font.render(value, True, MUTED)
+        screen.blit(text_surface, (rect.x + 24, rect.y + 70))
+        return
+
+    details = [
+        ("Operating System", system_info.get("os") or "Unknown"),
+        ("Processor", system_info.get("processor") or "Unknown"),
+        ("Graphics", system_info.get("gpu") or "Unknown"),
+        ("Architecture", system_info.get("architecture") or "Unknown"),
+    ]
+
+    positions = [
+        (rect.x + 25, rect.y + 50),
+        (rect.x + 480, rect.y + 50),
+        (rect.x + 24, rect.y + 100),
+        (rect.x + 480, rect.y + 100),
+    ]
+
+    for (label, value), (x, y) in zip(details, positions):
+        label_surface = label_font.render(label, True, MUTED)
+        value = truncate_text(value, value_font, 410)
+        value_surface = value_font.render(value, True, WHITE)
+
+        screen.blit(label_surface, (x, y))
+        screen.blit(value_surface, (x, y + 18))

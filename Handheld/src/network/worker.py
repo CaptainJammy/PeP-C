@@ -21,6 +21,16 @@ telemetry_status = {
     "available": False,
 }
 
+system_info_status = {
+    "os": None,
+    "os_version": None,
+    "architecture": None,
+    "processor": None,
+    "gpu": None,
+    "machine": None,
+    "available": False,
+}
+
 telemetry_queue = queue.Queue()
 command_queue = queue.Queue()
 volume_queue = queue.Queue()
@@ -60,6 +70,10 @@ def get_telemetry_status():
 def get_connection_status():
     with state_lock:
         return connection_status.copy()
+
+def get_system_info_status():
+    with state_lock:
+        return system_info_status.copy()
 
 def queue_mouse(message_type, payload):
     if message_type not in ("move_pointer", "click", "scroll"):
@@ -144,6 +158,10 @@ def network_worker(host, port):
                     "type": "get_volume",
                     "payload": {}
                 })
+                command_queue.put({
+                    "type": "get_system_info",
+                    "payload": {}
+                })
 
                 last_telemetry_request = 0
                 last_ping = 0
@@ -207,6 +225,19 @@ def network_worker(host, port):
                                         media_state_queue.put(response.get("payload", {}))
                                     else:
                                         logging.warning("Unexpected media state response")
+                                elif command["type"] == "get_system_info":
+                                    if response.get("type") == "system_info":
+                                        system_info_data = response.get("payload", {})
+
+                                        with state_lock:
+                                            system_info_status.update(system_info_data)
+                                            system_info_status["available"] = True
+
+                                        logging.info("System information recieved successfully")
+                                        logging.info("System information: %s", system_info_status)
+                                    else:
+                                        logging.warning("Unexpected system information response")
+
 
                         except (OSError, ValueError) as e:
                             logging.warning("Command failed: %s", e)

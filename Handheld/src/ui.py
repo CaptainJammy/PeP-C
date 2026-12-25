@@ -36,6 +36,7 @@ def run_ui(config):
     # Telemetry vars init
     telemetry_data = worker.get_telemetry_status()
     connection_status = worker.get_connection_status()
+    system_info = worker.get_system_info_status()
 
     # Media vars init
     volume = None
@@ -103,8 +104,9 @@ def run_ui(config):
 
             media_state.update(message)
             
-        # Grab connection status
+        # Grab connection status and system info
         connection_status = worker.get_connection_status()
+        system_info = worker.get_system_info_status()
 
         # Touchscreen event handling
         for event in pygame.event.get():
@@ -286,8 +288,10 @@ def run_ui(config):
             SCREENS[current_screen](screen, telemetry_data, connection_status)
         elif current_screen == "controls":
             keyboard_key_rects = SCREENS[current_screen](screen, connection_status, selected_tab, volume, media_state, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success)
-        else:
+        elif current_screen == "home":
             SCREENS[current_screen](screen, connection_status)
+        elif current_screen == "pc_status":
+            SCREENS[current_screen](screen, connection_status, system_info)
         pygame.display.flip()
         clock.tick(30)
 

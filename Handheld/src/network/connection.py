@@ -9,7 +9,8 @@ expected_response_type = {
     "get_telemetry": "telemetry",
     "get_volume": "volume",
     "set_volume": "success",
-    "get_media_state": "media_state"
+    "get_media_state": "media_state",
+    "get_system_info": "system_info"
 }
 
 def create_message(message_type, payload=None):
