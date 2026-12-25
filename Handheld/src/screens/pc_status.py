@@ -81,3 +81,120 @@ def draw_pc_status(screen, connection_status):
         draw_status_card(screen, rect, title)
 
     screen.set_clip(old_clip)
+
+    draw_scrollbar(screen, PC_STATUS_STATE, content_height)
+
+def calculate_scrollbar(state, content_height):
+    if state.max_scroll <= 0:
+        return None
+
+    thumb_height = max(30, int(VIEWPORT_HEIGHT * VIEWPORT_HEIGHT / content_height))
+
+    track_height = VIEWPORT_HEIGHT - thumb_height
+
+    thumb_y = VIEWPORT_TOP + (state.scroll_offset / state.max_scroll) * track_height
+
+    scrollbar_x = SCREEN_WIDTH - SCROLLBAR_RIGHT_MARGIN - SCROLLBAR_WIDTH
+
+    return pygame.Rect(scrollbar_x, int(thumb_y), SCROLLBAR_WIDTH, thumb_height)
+
+def draw_scrollbar(screen, state, content_height):
+    thumb_rect = calculate_scrollbar(state, content_height)
+
+    if thumb_rect is None:
+        return
+
+    track_rect = pygame.Rect(thumb_rect.x, VIEWPORT_TOP, SCROLLBAR_WIDTH, VIEWPORT_HEIGHT)
+
+    pygame.draw.rect(screen, SCROLL_TRACK_COLOR, track_rect, border_radius=int(SCROLLBAR_WIDTH/2))
+
+    pygame.draw.rect(screen, SCROLL_THUMB_COLOR, thumb_rect, border_radius=int(SCROLLBAR_WIDTH/2))
+
+def handle_pc_status_scroll(event):
+    PC_STATUS_STATE.scroll_offset -= event.y * SCROLL_SPEED
+
+    PC_STATUS_STATE.scroll_offset = max(0, min(PC_STATUS_STATE.scroll_offset, PC_STATUS_STATE.max_scroll))
+
+def handle_pc_status_mouse_down(event):
+    thumb_rect = calculate_scrollbar(PC_STATUS_STATE, calculate_content_height())
+
+    if thumb_rect is None:
+        return
+    
+    mouse_position = event.pos
+
+    if thumb_rect.collidepoint(mouse_position):
+        PC_STATUS_STATE.dragging_thumb = True
+
+        PC_STATUS_STATE.thumb_drag_offset = (mouse_position[1] - thumb_rect.y)
+
+def handle_pc_status_mouse_motion(event):
+    if not PC_STATUS_STATE.dragging_thumb:
+        return
+
+    content_height = calculate_content_height()
+    thumb_rect = calculate_scrollbar(PC_STATUS_STATE, content_height)
+
+    if thumb_rect is None:
+        return
+
+    track_height = VIEWPORT_HEIGHT - thumb_rect.height
+    new_thumb_y = event.pos[1] - PC_STATUS_STATE.thumb_drag_offset
+
+    new_thumb_y = max(VIEWPORT_TOP, min(new_thumb_y, VIEWPORT_BOTTOM - thumb_rect.height))
+
+    scroll_ratio = (new_thumb_y - VIEWPORT_TOP) / track_height
+
+    PC_STATUS_STATE.scroll_offset = (scroll_ratio * PC_STATUS_STATE.max_scroll)
+
+def handle_pc_status_mouse_up(event):
+    if event.button == 1:
+        PC_STATUS_STATE.dragging_thumb = False
+
+def handle_pc_status_press(event):
+    if PC_STATUS_STATE.dragging_thumb:
+        return
+
+    viewport = pygame.Rect(
+        24,
+        VIEWPORT_TOP,
+        SCREEN_WIDTH - SCROLLBAR_RIGHT_MARGIN - SCROLLBAR_WIDTH -32,
+        VIEWPORT_HEIGHT
+    )
+
+    if viewport.collidepoint(event.pos):
+        PC_STATUS_STATE.press_position = event.pos
+        PC_STATUS_STATE.last_pointer_y = event.pos[1]
+        PC_STATUS_STATE.swiping = False
+
+def handle_pc_status_swipe(event):
+    if PC_STATUS_STATE.press_position is None:
+        return
+
+    if PC_STATUS_STATE.dragging_thumb:
+        return
+
+    current_y = event.pos[1]
+    start_y = PC_STATUS_STATE.press_position[1]
+
+    if not PC_STATUS_STATE.swiping:
+        if abs(current_y - start_y) < DRAG_THRESHOLD:
+            return
+
+        PC_STATUS_STATE.swiping = True
+
+    delta_y = current_y - PC_STATUS_STATE.last_pointer_y
+
+    PC_STATUS_STATE.scroll_offset -= delta_y
+
+    PC_STATUS_STATE.scroll_offset = max(0, min(PC_STATUS_STATE.scroll_offset, PC_STATUS_STATE.max_scroll))
+
+    PC_STATUS_STATE.last_pointer_y = current_y
+
+def handle_pc_status_release(event):
+    if event.button != 1:
+        return
+    
+    PC_STATUS_STATE.press_position = None
+    PC_STATUS_STATE.last_pointer_y = None
+    PC_STATUS_STATE.swiping = False

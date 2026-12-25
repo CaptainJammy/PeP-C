@@ -6,7 +6,7 @@ from src import touch
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
 from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update, handle_tab_click, handle_wol_click, handle_sleep_click, handle_restart_click, handle_shutdown_click, get_keyboard_key, handle_key_down, handle_key_up
-from src.screens.pc_status import draw_pc_status
+from src.screens.pc_status import draw_pc_status, handle_pc_status_scroll, handle_pc_status_mouse_down, handle_pc_status_mouse_motion, handle_pc_status_mouse_up, handle_pc_status_press, handle_pc_status_swipe, handle_pc_status_release
 
 
 SCREENS = {
@@ -112,7 +112,10 @@ def run_ui(config):
                 running = False
 
             elif event.type == pygame.MOUSEWHEEL:
-                handle_home_scroll(event)
+                if current_screen == "home":
+                    handle_home_scroll(event)
+                elif current_screen == "pc_status":
+                    handle_pc_status_scroll(event)
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if current_screen != "home" and event.button == 1:
@@ -177,6 +180,9 @@ def run_ui(config):
                 if current_screen == "home":
                     handle_home_mouse_down(event)
                     handle_home_press(event)
+                elif current_screen == "pc_status":
+                    handle_pc_status_mouse_down(event)
+                    handle_pc_status_press(event)
 
             elif event.type == pygame.MOUSEMOTION:
                 if current_screen == "home":
@@ -187,6 +193,9 @@ def run_ui(config):
                 elif current_screen == "controls":
                     handle_volume_mouse_motion(event.pos)
                     pass
+                elif current_screen == "pc_status":
+                    handle_pc_status_mouse_motion(event)
+                    handle_pc_status_swipe(event)
 
             elif event.type == pygame.MOUSEBUTTONUP:
                 if event.button == 1 and active_keyboard_key is not None:
@@ -201,6 +210,9 @@ def run_ui(config):
                         current_screen = str(selected_app)
                 elif current_screen == "controls" and event.button == 1:
                     handle_volume_mouse_up(event.pos)
+                elif current_screen == "pc_status":
+                    handle_pc_status_mouse_up(event)
+                    handle_pc_status_release(event)
                 continue
 
         # Fade WOL message
