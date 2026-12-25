@@ -234,7 +234,6 @@ def network_worker(host, port):
                                             system_info_status["available"] = True
 
                                         logging.info("System information recieved successfully")
-                                        logging.info("System information: %s", system_info_status)
                                     else:
                                         logging.warning("Unexpected system information response")
 
