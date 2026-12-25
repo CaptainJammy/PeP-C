@@ -5,6 +5,7 @@ from src.components.header import draw_header
 from src.components.launcher_state import LauncherState
 from src.assets import load_font
 from src.network.worker import get_system_info_status
+from src.version import VERSION
 
 BACKGROUND = (10, 15, 61)
 WHITE = (241, 245, 255)
@@ -86,6 +87,8 @@ def draw_pc_status(screen, connection_status, system_info):
             draw_connection_details(screen, rect, connection_status)
         elif index == 1:
             draw_system_info(screen, rect, system_info)
+        elif index == 2:
+            draw_companion_details(screen, rect, system_info)
 
     screen.set_clip(old_clip)
 
@@ -281,3 +284,25 @@ def draw_system_info(screen, rect, system_info):
 
         screen.blit(label_surface, (x, y))
         screen.blit(value_surface, (x, y + 18))
+
+def draw_companion_details(screen, rect, system_info):
+    label_font = load_font("Inter_18pt-Regular.ttf", 13)
+    value_font = load_font("Inter_18pt-Bold.ttf", 17)
+
+    details = [
+        ("Handheld Version", VERSION),
+        ("Companion Version", system_info.get("version") or "Unknown")
+    ]
+
+    start_x = rect.x + 24
+    start_y = rect.y + 65
+    column_gap = 300
+
+    for index, (label, value) in enumerate(details):
+        x = start_x + index * column_gap
+
+        label_surface = label_font.render(label, True, MUTED)
+        value_surface = value_font.render(value, True, WHITE)
+
+        screen.blit(label_surface, (x, start_y))
+        screen.blit(value_surface, (x, start_y + 23))

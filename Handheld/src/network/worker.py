@@ -30,6 +30,7 @@ system_info_status = {
     "gpu": None,
     "machine": None,
     "available": False,
+    "version": None,
 }
 
 saved_state = load_state()

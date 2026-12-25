@@ -1,6 +1,7 @@
 import platform
 import winreg
 import subprocess
+from src.version import VERSION
 
 def get_cpu_name():
     try:
@@ -64,4 +65,5 @@ def get_system_info():
         "processor": get_cpu_name(),
         "gpu": get_gpu_name(),
         "machine": platform.machine(),
+        "version": VERSION,
     }
