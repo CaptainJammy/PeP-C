@@ -211,7 +211,7 @@ def draw_connection_details(screen, rect, connection_status):
     value_font = load_font("Inter_18pt-Bold.ttf", 17)
 
     connected = connection_status.get("connected", False)
-    pc_name = connection_status.get("pc_name") or "Unknown"
+    pc_name = connection_status.get("pc_name") or "Not Connected"
     last_connected = connection_status.get("last_connected")
 
     if last_connected:

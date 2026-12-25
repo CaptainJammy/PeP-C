@@ -3,6 +3,7 @@ import queue
 import threading
 import time
 from .client import connect_to_server, send_request
+from ..state import load_state, save_state
 
 connection_status = {
     "connected": False,
@@ -30,6 +31,11 @@ system_info_status = {
     "machine": None,
     "available": False,
 }
+
+saved_state = load_state()
+
+connection_status["last_connected"] = saved_state["last_connected"]
+connection_status["pc_name"] = saved_state["last_pc_name"]
 
 telemetry_queue = queue.Queue()
 command_queue = queue.Queue()
@@ -183,7 +189,16 @@ def network_worker(host, port):
 
                         if isinstance(pc_name, str) and pc_name.strip():
                             with state_lock:
+                                last_connected = connection_status["last_connected"]
+                                state_changed = (saved_state["last_pc_name"] != pc_name or saved_state["last_connected"])
+
                                 connection_status["pc_name"] = pc_name
+                            if state_changed:
+                                save_state({
+                                    "last_connected": last_connected,
+                                    "last_pc_name": pc_name
+                                })
+
                         logging.info("PC connection healthy")
 
                     while True:
