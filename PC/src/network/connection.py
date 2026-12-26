@@ -4,6 +4,7 @@ import socket
 import ctypes
 from ..telemetry import get_cached_telemetry
 from ..controls import media, mouse, keyboard
+from ..system_info import get_system_info
 
 def create_response(message_type, request_id, payload=None):
     if payload is None:
@@ -46,6 +47,9 @@ def handle_restart(payload):
 def handle_shutdown(payload):
     return {"success": True, "shutdown_action": "shutdown"}
 
+def handle_get_system_info(payload):
+    return get_system_info()
+
 handlers = {
     "ping": handle_ping,
     "get_telemetry": handle_get_telemetry,
@@ -65,6 +69,7 @@ handlers = {
     "key_down": keyboard.key_down,
     "key_up": keyboard.key_up,
     "get_caps_lock_state": keyboard.get_caps_lock_state,
+    "get_system_info": handle_get_system_info,
 }
 
 response_types = {
@@ -86,6 +91,7 @@ response_types = {
     "key_down": "success",
     "key_up": "success",
     "get_caps_lock_state": "success",
+    "get_system_info": "system_info",
 }
 
 

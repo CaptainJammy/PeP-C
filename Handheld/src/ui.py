@@ -6,12 +6,14 @@ from src import touch
 from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_down, handle_home_mouse_motion, handle_home_mouse_up, handle_home_press, handle_home_release, handle_home_swipe
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
 from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update, handle_tab_click, handle_wol_click, handle_sleep_click, handle_restart_click, handle_shutdown_click, get_keyboard_key, handle_key_down, handle_key_up
+from src.screens.pc_status import draw_pc_status, handle_pc_status_scroll, handle_pc_status_mouse_down, handle_pc_status_mouse_motion, handle_pc_status_mouse_up, handle_pc_status_press, handle_pc_status_swipe, handle_pc_status_release
 
 
 SCREENS = {
     "home": draw_home,
     "telemetry": draw_telemetry,
-    "controls": draw_controls
+    "controls": draw_controls,
+    "pc_status": draw_pc_status
 }
 
 def init_ui():
@@ -34,6 +36,7 @@ def run_ui(config):
     # Telemetry vars init
     telemetry_data = worker.get_telemetry_status()
     connection_status = worker.get_connection_status()
+    system_info = worker.get_system_info_status()
 
     # Media vars init
     volume = None
@@ -101,8 +104,9 @@ def run_ui(config):
 
             media_state.update(message)
             
-        # Grab connection status
+        # Grab connection status and system info
         connection_status = worker.get_connection_status()
+        system_info = worker.get_system_info_status()
 
         # Touchscreen event handling
         for event in pygame.event.get():
@@ -110,7 +114,10 @@ def run_ui(config):
                 running = False
 
             elif event.type == pygame.MOUSEWHEEL:
-                handle_home_scroll(event)
+                if current_screen == "home":
+                    handle_home_scroll(event)
+                elif current_screen == "pc_status":
+                    handle_pc_status_scroll(event)
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if current_screen != "home" and event.button == 1:
@@ -175,6 +182,9 @@ def run_ui(config):
                 if current_screen == "home":
                     handle_home_mouse_down(event)
                     handle_home_press(event)
+                elif current_screen == "pc_status":
+                    handle_pc_status_mouse_down(event)
+                    handle_pc_status_press(event)
 
             elif event.type == pygame.MOUSEMOTION:
                 if current_screen == "home":
@@ -185,6 +195,9 @@ def run_ui(config):
                 elif current_screen == "controls":
                     handle_volume_mouse_motion(event.pos)
                     pass
+                elif current_screen == "pc_status":
+                    handle_pc_status_mouse_motion(event)
+                    handle_pc_status_swipe(event)
 
             elif event.type == pygame.MOUSEBUTTONUP:
                 if event.button == 1 and active_keyboard_key is not None:
@@ -199,6 +212,9 @@ def run_ui(config):
                         current_screen = str(selected_app)
                 elif current_screen == "controls" and event.button == 1:
                     handle_volume_mouse_up(event.pos)
+                elif current_screen == "pc_status":
+                    handle_pc_status_mouse_up(event)
+                    handle_pc_status_release(event)
                 continue
 
         # Fade WOL message
@@ -272,8 +288,10 @@ def run_ui(config):
             SCREENS[current_screen](screen, telemetry_data, connection_status)
         elif current_screen == "controls":
             keyboard_key_rects = SCREENS[current_screen](screen, connection_status, selected_tab, volume, media_state, config, wol_message, wol_alpha, sleep_confirmation, restart_confirmation, shutdown_confirmation, sleep_success, restart_success, shutdown_success)
-        else:
+        elif current_screen == "home":
             SCREENS[current_screen](screen, connection_status)
+        elif current_screen == "pc_status":
+            SCREENS[current_screen](screen, connection_status, system_info)
         pygame.display.flip()
         clock.tick(30)
 

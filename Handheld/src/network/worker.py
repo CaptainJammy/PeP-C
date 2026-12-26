@@ -3,12 +3,14 @@ import queue
 import threading
 import time
 from .client import connect_to_server, send_request
+from ..state import load_state, save_state
 
 connection_status = {
     "connected": False,
     "pc_name": None,
     "last_error": None,
     "last_connected": None,
+    "latency": None
 }
 
 telemetry_status = {
@@ -20,6 +22,22 @@ telemetry_status = {
     "last_updated": None,
     "available": False,
 }
+
+system_info_status = {
+    "os": None,
+    "os_version": None,
+    "architecture": None,
+    "processor": None,
+    "gpu": None,
+    "machine": None,
+    "available": False,
+    "version": None,
+}
+
+saved_state = load_state()
+
+connection_status["last_connected"] = saved_state["last_connected"]
+connection_status["pc_name"] = saved_state["last_pc_name"]
 
 telemetry_queue = queue.Queue()
 command_queue = queue.Queue()
@@ -60,6 +78,10 @@ def get_telemetry_status():
 def get_connection_status():
     with state_lock:
         return connection_status.copy()
+
+def get_system_info_status():
+    with state_lock:
+        return system_info_status.copy()
 
 def queue_mouse(message_type, payload):
     if message_type not in ("move_pointer", "click", "scroll"):
@@ -144,6 +166,10 @@ def network_worker(host, port):
                     "type": "get_volume",
                     "payload": {}
                 })
+                command_queue.put({
+                    "type": "get_system_info",
+                    "payload": {}
+                })
 
                 last_telemetry_request = 0
                 last_ping = 0
@@ -154,18 +180,33 @@ def network_worker(host, port):
                     current_time = time.monotonic()
 
                     if current_time - last_ping >= 2:
+                        ping_start = time.perf_counter()
+
                         response = send_request(socket_client, "ping", timeout=5)
+
+                        latency = (time.perf_counter() - ping_start) * 1000
 
                         if response.get("type") != "pong":
                             raise ConnectionError("Unexpected ping response.")
 
+                        with state_lock:
+                            connection_status["latency"] = latency
                         last_ping = time.monotonic()
 
                         pc_name = response.get("payload", {}).get("pc_name")
 
                         if isinstance(pc_name, str) and pc_name.strip():
                             with state_lock:
+                                last_connected = connection_status["last_connected"]
+                                state_changed = (saved_state["last_pc_name"] != pc_name or saved_state["last_connected"])
+
                                 connection_status["pc_name"] = pc_name
+                            if state_changed:
+                                save_state({
+                                    "last_connected": last_connected,
+                                    "last_pc_name": pc_name
+                                })
+
                         logging.info("PC connection healthy")
 
                     while True:
@@ -207,6 +248,18 @@ def network_worker(host, port):
                                         media_state_queue.put(response.get("payload", {}))
                                     else:
                                         logging.warning("Unexpected media state response")
+                                elif command["type"] == "get_system_info":
+                                    if response.get("type") == "system_info":
+                                        system_info_data = response.get("payload", {})
+
+                                        with state_lock:
+                                            system_info_status.update(system_info_data)
+                                            system_info_status["available"] = True
+
+                                        logging.info("System information recieved successfully")
+                                    else:
+                                        logging.warning("Unexpected system information response")
+
 
                         except (OSError, ValueError) as e:
                             logging.warning("Command failed: %s", e)
@@ -316,6 +369,7 @@ def network_worker(host, port):
                 with state_lock:
                     connection_status["connected"] = False
                     connection_status["last_error"] = str(e)
+                    connection_status["latency"] = None
 
                 logging.warning("Unable to connect to PC: %s", e)
 
