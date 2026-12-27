@@ -21,7 +21,7 @@ SCREENS = {
 def init_ui():
     pygame.init()
 
-    screen = pygame.display.set_mode((1024, 600), pygame.FULLSCREEN)
+    screen = pygame.display.set_mode((1024, 600))##, pygame.FULLSCREEN)
     pygame.display.set_caption("PeP-C Handheld")
 
     return screen
