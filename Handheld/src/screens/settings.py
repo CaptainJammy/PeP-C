@@ -2,6 +2,7 @@ import pygame
 
 from src.components.header import draw_header
 from src.components.launcher_state import LauncherState
+from src.components.switch import SwitchAnimation, draw_switch, handle_switch_event, TRACK_WIDTH
 from src.assets import load_font
 
 BACKGROUND = (10, 15, 61)
@@ -30,6 +31,9 @@ DRAG_THRESHOLD = 8
 
 SETTINGS_STATE = LauncherState()
 
+WAKE_ON_TOUCH = True
+WAKE_ON_TOUCH_ANIMATION = SwitchAnimation(WAKE_ON_TOUCH)
+
 CARD_X = 32
 CARD_WIDTH = 936
 CARD_HEIGHT = 150
@@ -39,6 +43,8 @@ CARD_RADIUS = 12
 
 SECTION_TITLE_X = 56
 SECTION_TITLE_OFFSET_Y = 20
+
+ROW_PADDING = 32
 
 def get_card_rect(index, state):
     y = VIEWPORT_TOP + CARD_GAP + index * (CARD_HEIGHT + CARD_GAP)
@@ -56,6 +62,23 @@ def draw_settings_card(screen, rect, title):
     title_surface = title_font.render(title, True, WHITE)
 
     screen.blit(title_surface, (rect.x + SECTION_TITLE_X - CARD_X, rect.y + SECTION_TITLE_OFFSET_Y))
+
+def draw_setting_row(screen, rect, label, animation):
+    label_font = load_font("Inter_18pt-Regular.ttf", 16)
+
+    label_surface = label_font.render(label, True, WHITE)
+
+    label_y = rect.y + 78
+
+    screen.blit(label_surface, (rect.x + 24, label_y))
+
+    switch_x = rect.right - ROW_PADDING - TRACK_WIDTH
+    switch_y = rect.y + 68
+
+    draw_switch(screen, switch_x, switch_y, animation)
+
+def get_wake_switch_rect(card_rect):
+    return pygame.Rect(card_rect.right - 80, card_rect.y + 68, 52, 30)
 
 def calculate_content_height():
     return (CARD_GAP + 3 * CARD_HEIGHT + 3 * CARD_GAP)
@@ -175,8 +198,23 @@ def handle_settings_release(event):
     SETTINGS_STATE.last_pointer_y = None
     SETTINGS_STATE.swiping = False
 
-def draw_settings(screen, connection_status):
+def handle_settings_switch(event):
+    global WAKE_ON_TOUCH
+
+    display_card = get_card_rect(0, SETTINGS_STATE)
+    switch_rect = get_wake_switch_rect(display_card)
+
+    WAKE_ON_TOUCH, clicked = handle_switch_event(event, switch_rect, WAKE_ON_TOUCH)
+
+    if clicked:
+        WAKE_ON_TOUCH_ANIMATION.animate_to(WAKE_ON_TOUCH)
+        return True
+
+    return False
+
+def draw_settings(screen, connection_status, dt):
     screen.fill(BACKGROUND)
+    WAKE_ON_TOUCH_ANIMATION.update(dt)
 
     content_height = calculate_content_height()
     SETTINGS_STATE.update_max_scroll(content_height, VIEWPORT_HEIGHT)
@@ -193,6 +231,8 @@ def draw_settings(screen, connection_status):
     for index, title in enumerate(sections):
         rect = get_card_rect(index, SETTINGS_STATE)
         draw_settings_card(screen, rect, title)
+        if title == "Display":
+            draw_setting_row(screen, rect, "Wake on Touch", WAKE_ON_TOUCH_ANIMATION)
 
     screen.set_clip(old_clip)
 
