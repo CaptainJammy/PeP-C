@@ -3,6 +3,7 @@ import pygame
 from src.components.header import draw_header
 from src.components.launcher_state import LauncherState
 from src.components.switch import SwitchAnimation, draw_switch, handle_switch_event, TRACK_WIDTH
+from src.components.dropdown import draw_dropdown, handle_dropdown_event, OPTION_HEIGHT
 from src.assets import load_font
 
 BACKGROUND = (10, 15, 61)
@@ -34,9 +35,22 @@ SETTINGS_STATE = LauncherState()
 WAKE_ON_TOUCH = True
 WAKE_ON_TOUCH_ANIMATION = SwitchAnimation(WAKE_ON_TOUCH)
 
+SCREEN_TIMEOUT_OPTIONS = [
+    "Never", 
+    "1 minute", 
+    "5 minutes", 
+    "10 minutes", 
+    "15 minutes"
+]
+SCREEN_TIMEOUT = "5 minutes"
+SCREEN_TIMEOUT_OPEN = False
+
+def is_settings_dropdown_open():
+    return SCREEN_TIMEOUT_OPEN
+
 CARD_X = 32
 CARD_WIDTH = 936
-CARD_HEIGHT = 150
+CARD_HEIGHT = 190
 CARD_GAP = 20
 
 CARD_RADIUS = 12
@@ -80,6 +94,9 @@ def draw_setting_row(screen, rect, label, animation):
 def get_wake_switch_rect(card_rect):
     return pygame.Rect(card_rect.right - 80, card_rect.y + 68, 52, 30)
 
+def get_timeout_dropdown_rect(card_rect):
+    return pygame.Rect(card_rect.right - 240, card_rect.y + 118, 200, 42)
+
 def calculate_content_height():
     return (CARD_GAP + 3 * CARD_HEIGHT + 3 * CARD_GAP)
 
@@ -110,6 +127,9 @@ def draw_scrollbar(screen, state, content_height):
     pygame.draw.rect(screen, SCROLL_THUMB_COLOR, thumb_rect, border_radius=int(SCROLLBAR_WIDTH/2))
 
 def handle_settings_scroll(event):
+    global SCREEN_TIMEOUT_OPEN
+    SCREEN_TIMEOUT_OPEN = False
+
     SETTINGS_STATE.scroll_offset -= event.y * SCROLL_SPEED
 
     SETTINGS_STATE.scroll_offset = max(0, min(SETTINGS_STATE.scroll_offset, SETTINGS_STATE.max_scroll))
@@ -212,6 +232,23 @@ def handle_settings_switch(event):
 
     return False
 
+def handle_settings_dropdown(event):
+    global SCREEN_TIMEOUT, SCREEN_TIMEOUT_OPEN
+
+    dropdown_rect = get_timeout_dropdown_rect(get_card_rect(0, SETTINGS_STATE))
+
+    menu_rect = pygame.Rect(dropdown_rect.x, dropdown_rect.bottom + 4, dropdown_rect.width, len(SCREEN_TIMEOUT_OPTIONS) * OPTION_HEIGHT)
+
+    clicked_dropdown = (dropdown_rect.collidepoint(event.pos) or (SCREEN_TIMEOUT_OPEN and menu_rect.collidepoint(event.pos)))
+
+    was_open = SCREEN_TIMEOUT_OPEN
+
+    SCREEN_TIMEOUT, SCREEN_TIMEOUT_OPEN, changed = handle_dropdown_event(event, dropdown_rect, SCREEN_TIMEOUT_OPTIONS, SCREEN_TIMEOUT, SCREEN_TIMEOUT_OPEN)
+
+    return clicked_dropdown or was_open != SCREEN_TIMEOUT_OPEN
+
+
+
 def draw_settings(screen, connection_status, dt):
     screen.fill(BACKGROUND)
     WAKE_ON_TOUCH_ANIMATION.update(dt)
@@ -228,11 +265,21 @@ def draw_settings(screen, connection_status, dt):
 
     sections = ["Display", "Network", "Application"]
 
-    for index, title in enumerate(sections):
+    for index, title in enumerate(sections): #Card drawing
         rect = get_card_rect(index, SETTINGS_STATE)
         draw_settings_card(screen, rect, title)
+
+    for index, title in enumerate(sections): #Settings drawing
+        rect = get_card_rect(index, SETTINGS_STATE)
         if title == "Display":
-            draw_setting_row(screen, rect, "Wake on Touch", WAKE_ON_TOUCH_ANIMATION)
+                draw_setting_row(screen, rect, "Wake on Touch", WAKE_ON_TOUCH_ANIMATION)
+
+                label_font = load_font("Inter_18pt-Regular.ttf", 16)
+                label_surface = label_font.render("Screen Timeout", True, WHITE)
+
+                screen.blit(label_surface, (rect.x + 24, rect.y + 130))
+
+                draw_dropdown(screen, get_timeout_dropdown_rect(rect), SCREEN_TIMEOUT, SCREEN_TIMEOUT_OPTIONS, SCREEN_TIMEOUT_OPEN)
 
     screen.set_clip(old_clip)
 

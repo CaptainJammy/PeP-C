@@ -7,7 +7,7 @@ from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_do
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
 from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update, handle_tab_click, handle_wol_click, handle_sleep_click, handle_restart_click, handle_shutdown_click, get_keyboard_key, handle_key_down, handle_key_up
 from src.screens.pc_status import draw_pc_status, handle_pc_status_scroll, handle_pc_status_mouse_down, handle_pc_status_mouse_motion, handle_pc_status_mouse_up, handle_pc_status_press, handle_pc_status_swipe, handle_pc_status_release
-from src.screens.settings import draw_settings, handle_settings_scroll, handle_settings_mouse_down, handle_settings_mouse_motion, handle_settings_mouse_up, handle_settings_press, handle_settings_swipe, handle_settings_release, handle_settings_switch
+from src.screens.settings import draw_settings, handle_settings_scroll, handle_settings_mouse_down, handle_settings_mouse_motion, handle_settings_mouse_up, handle_settings_press, handle_settings_swipe, handle_settings_release, handle_settings_switch, handle_settings_dropdown, is_settings_dropdown_open
 
 
 SCREENS = {
@@ -191,6 +191,9 @@ def run_ui(config):
                     handle_pc_status_mouse_down(event)
                     handle_pc_status_press(event)
                 elif current_screen == "settings":
+                    if event.button == 1 and handle_settings_dropdown(event):
+                            continue
+
                     if handle_settings_switch(event):
                         continue
 
@@ -210,7 +213,9 @@ def run_ui(config):
                     handle_pc_status_swipe(event)
                 elif current_screen == "settings":
                     handle_settings_mouse_motion(event)
-                    handle_settings_swipe(event)
+
+                    if not is_settings_dropdown_open():
+                        handle_settings_swipe(event)
 
             elif event.type == pygame.MOUSEBUTTONUP:
                 if event.button == 1 and active_keyboard_key is not None:
