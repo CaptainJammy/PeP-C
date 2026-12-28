@@ -5,9 +5,14 @@ import time
 from .client import connect_to_server, send_request
 from ..state import load_state, save_state
 
+class ConnectionSwitch(Exception):
+    """Raised when the active PC connection changes."""
+
 connection_status = {
     "connected": False,
     "pc_name": None,
+    "host": None,
+    "port": None,
     "last_error": None,
     "last_connected": None,
     "latency": None
@@ -45,10 +50,29 @@ volume_queue = queue.Queue()
 media_state_queue = queue.Queue()
 mouse_queue = queue.Queue()
 keyboard_queue = queue.Queue()
+connection_queue = queue.Queue()
 
 shutdown_event = threading.Event()
 
 state_lock = threading.Lock()
+
+def is_valid_connection(connection):
+    if not isinstance(connection, dict):
+        return False
+
+    pc_name = connection.get("pc_name")
+    host = connection.get("host")
+    port = connection.get("port")
+
+    return (
+        isinstance(pc_name, str)
+        and bool(pc_name.strip())
+        and isinstance(host, str)
+        and bool(host.strip())
+        and isinstance(port, int)
+        and not isinstance(port, bool)
+        and 1 <= port <= 65535
+    )
 
 def queue_command(message_type, payload=None):
     if not isinstance(message_type, str) or not message_type.strip():
@@ -128,6 +152,7 @@ def network_worker(host, port):
 
     try:
         while not shutdown_event.is_set():
+            connection_switched = False
             logging.info("Attempting to connect to pc...")
 
             socket_client = None
@@ -161,6 +186,13 @@ def network_worker(host, port):
                     connection_status["connected"] = True
                     connection_status["last_error"] = None
                     connection_status["last_connected"] = time.time()
+                    connection_status["host"] = host
+                    connection_status["port"] = port
+
+                save_state({
+                    "last_connected": connection_status["last_connected"],
+                    "last_pc_name": connection_status["pc_name"]
+                })
 
                 command_queue.put({
                     "type": "get_volume",
@@ -178,6 +210,47 @@ def network_worker(host, port):
 
                 while not shutdown_event.is_set():
                     current_time = time.monotonic()
+
+                    try:
+                        new_connection = connection_queue.get_nowait()
+                    except queue.Empty:
+                        new_connection = None
+
+                    if new_connection is not None:
+                        if is_valid_connection(new_connection):
+                            host = new_connection["host"]
+                            port = new_connection["port"]
+                            logging.info("Connection switch requested: %s", new_connection["pc_name"])
+                            connection_switched = True
+
+                            with state_lock:
+                                connection_status["pc_name"] = None
+                                connection_status["latency"] = None
+
+                                telemetry_status.update({
+                                    "cpu": {},
+                                    "memory": {},
+                                    "gpu": {},
+                                    "storage": {},
+                                    "network": {},
+                                    "last_updated": None,
+                                    "available": False
+                                })
+
+                                system_info_status.update({
+                                    "os": None,
+                                    "os_version": None,
+                                    "architecture": None,
+                                    "processor": None,
+                                    "gpu": None,
+                                    "machine": None,
+                                    "available": False,
+                                    "version": None
+                                })
+
+                            raise ConnectionSwitch
+
+                        logging.warning("Ignoring invalid connection switch request")
 
                     if current_time - last_ping >= 2:
                         ping_start = time.perf_counter()
@@ -198,14 +271,16 @@ def network_worker(host, port):
                         if isinstance(pc_name, str) and pc_name.strip():
                             with state_lock:
                                 last_connected = connection_status["last_connected"]
-                                state_changed = (saved_state["last_pc_name"] != pc_name or saved_state["last_connected"])
-
                                 connection_status["pc_name"] = pc_name
-                            if state_changed:
-                                save_state({
-                                    "last_connected": last_connected,
-                                    "last_pc_name": pc_name
-                                })
+
+                            if saved_state["last_pc_name"] != pc_name:
+                                saved_state["last_pc_name"] = pc_name
+
+
+                            save_state({
+                                "last_connected": last_connected,
+                                "last_pc_name": pc_name
+                            })
 
                         logging.info("PC connection healthy")
 
@@ -380,15 +455,66 @@ def network_worker(host, port):
 
                 logging.warning("Invalid network response: %s", e)
 
+            except ConnectionSwitch:
+                logging.info("Switching to connection: %s:%s", host, port)
+
             finally:
                 if socket_client:
                     socket_client.close()
                     socket_client = None
 
-                    with state_lock:
-                        connection_status["connected"] = False
+                with state_lock:
+                    connection_status["connected"] = False
 
-            shutdown_event.wait(5)
+            if connection_switched:
+                continue
+
+            try:
+                new_connection = connection_queue.get(timeout=0.1)
+
+                while True:
+                    try:
+                        new_connection = connection_queue.get_nowait()
+                    except queue.Empty:
+                        break
+            except queue.Empty:
+                shutdown_event.wait(4.9)
+                continue
+
+            if shutdown_event.is_set():
+                break
+
+            if is_valid_connection(new_connection):
+                host = new_connection["host"]
+                port = new_connection["port"]
+
+                with state_lock:
+                    connection_status["pc_name"] = None
+                    connection_status["latency"] = None
+
+                    telemetry_status.update({
+                        "cpu": {},
+                        "memory": {},
+                        "gpu": {},
+                        "storage": {},
+                        "network": {},
+                        "last_updated": None,
+                        "available": False
+                    })
+
+                    system_info_status.update({
+                        "os": None,
+                        "os_version": None,
+                        "architecture": None,
+                        "processor": None,
+                        "gpu": None,
+                        "machine": None,
+                        "available": False,
+                        "version": None
+                    })
+                logging.info("Connection switch requested: %s", new_connection["pc_name"])
+            else:
+                logging.warning("Ignoring invalid connection switch request")
     finally:
         with state_lock:
             connection_status["connected"] = False

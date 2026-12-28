@@ -1,0 +1,15 @@
+{
+    "connections": [
+        {
+            "pc_name": "Black_Box",
+            "host": "192.168.1.171",
+            "port": 8765
+        },
+        {
+            "pc_name": "Black_Box_Settingtest",
+            "host": "192.168.1.171",
+            "port": 8765
+        }
+    ],
+    "active_connection": "Black_Box_Settingtest"
+}

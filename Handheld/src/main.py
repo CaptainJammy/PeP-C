@@ -6,6 +6,7 @@ from src.app import initialize
 from src.ui import run_ui
 from src.network import worker
 from src import touch
+from src.managers.connection_manager import get_active_connection
 
 
 def main():
@@ -26,8 +27,14 @@ def main():
 
             touch_thread.start()
 
-        host = config["pc"]["host"]
-        port = config["pc"]["port"]
+        active_connection = get_active_connection()
+
+        if active_connection is None:
+            raise RuntimeError("No active PC configuration is configured")
+
+        
+        host = active_connection["host"]
+        port = active_connection["port"]
 
         network_thread = threading.Thread(
             target = worker.network_worker,

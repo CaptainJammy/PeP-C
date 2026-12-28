@@ -6,6 +6,9 @@ from src.components.switch import SwitchAnimation, draw_switch, handle_switch_ev
 from src.components.dropdown import draw_dropdown, handle_dropdown_event, OPTION_HEIGHT
 from src.assets import load_font
 
+from src.managers.connection_manager import load_connections, set_active_connection
+from src.network.worker import connection_queue
+
 BACKGROUND = (10, 15, 61)
 WHITE = (241, 245, 255)
 CYAN = (34, 211, 238)
@@ -46,7 +49,12 @@ SCREEN_TIMEOUT = "5 minutes"
 SCREEN_TIMEOUT_OPEN = False
 
 def is_settings_dropdown_open():
-    return SCREEN_TIMEOUT_OPEN
+    return SCREEN_TIMEOUT_OPEN or CONNECTION_OPEN
+
+CONNECTIONS = load_connections()
+ACTIVE_CONNECTION = CONNECTIONS["active_connection"]
+CONNECTION_OPTIONS = [connection["pc_name"] for connection in CONNECTIONS["connections"]]
+CONNECTION_OPEN = False
 
 CARD_X = 32
 CARD_WIDTH = 936
@@ -96,6 +104,9 @@ def get_wake_switch_rect(card_rect):
 
 def get_timeout_dropdown_rect(card_rect):
     return pygame.Rect(card_rect.right - 240, card_rect.y + 118, 200, 42)
+
+def get_connection_dropdown_rect(card_rect):
+    return pygame.Rect(card_rect.right - 240, card_rect.y + 68, 200, 42)
 
 def calculate_content_height():
     return (CARD_GAP + 3 * CARD_HEIGHT + 3 * CARD_GAP)
@@ -247,6 +258,31 @@ def handle_settings_dropdown(event):
 
     return clicked_dropdown or was_open != SCREEN_TIMEOUT_OPEN
 
+def handle_connection_dropdown(event):
+    global ACTIVE_CONNECTION, CONNECTION_OPEN, CONNECTIONS, CONNECTION_OPTIONS
+
+    dropdown_rect = get_connection_dropdown_rect(get_card_rect(1, SETTINGS_STATE))
+
+    menu_rect = pygame.Rect(dropdown_rect.x, dropdown_rect.bottom + 4, dropdown_rect.width, len(CONNECTION_OPTIONS) * OPTION_HEIGHT)
+
+    clicked_dropdown = (dropdown_rect.collidepoint(event.pos) or (SCREEN_TIMEOUT_OPEN and menu_rect.collidepoint(event.pos)))
+
+    was_open = CONNECTION_OPEN
+
+    selected, CONNECTION_OPEN, changed = handle_dropdown_event(event, dropdown_rect, CONNECTION_OPTIONS, ACTIVE_CONNECTION, CONNECTION_OPEN)
+
+    if changed:
+        connection = next((item for item in CONNECTIONS["connections"] if item["pc_name"] == selected), None)
+
+        if connection and set_active_connection(selected):
+            ACTIVE_CONNECTION = selected
+            connection_queue.put(connection)
+            CONNECTIONS = load_connections()
+        else:
+            CONNECTION_OPTIONS = False
+
+    return clicked_dropdown or was_open != CONNECTION_OPEN
+
 
 
 def draw_settings(screen, connection_status, dt):
@@ -280,6 +316,13 @@ def draw_settings(screen, connection_status, dt):
                 screen.blit(label_surface, (rect.x + 24, rect.y + 130))
 
                 draw_dropdown(screen, get_timeout_dropdown_rect(rect), SCREEN_TIMEOUT, SCREEN_TIMEOUT_OPTIONS, SCREEN_TIMEOUT_OPEN)
+        if title == "Network":
+            label_font = load_font("Inter_18pt-Regular.ttf", 16)
+            label_surface = label_font.render("PC Connection", True, WHITE)
+
+            screen.blit(label_surface, (rect.x + 24, rect.y + 78))
+
+            draw_dropdown(screen, get_connection_dropdown_rect(rect), ACTIVE_CONNECTION or "No Connection", CONNECTION_OPTIONS, CONNECTION_OPEN)
 
     screen.set_clip(old_clip)
 
