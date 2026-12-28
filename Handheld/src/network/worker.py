@@ -4,6 +4,7 @@ import threading
 import time
 from .client import connect_to_server, send_request
 from ..state import load_state, save_state
+from src.managers.settings_manager import load_settings
 
 class ConnectionSwitch(Exception):
     """Raised when the active PC connection changes."""
@@ -55,6 +56,9 @@ connection_queue = queue.Queue()
 shutdown_event = threading.Event()
 
 state_lock = threading.Lock()
+
+def auto_reconnect_enabled():
+    return load_settings.get("autoreconnect", True)
 
 def is_valid_connection(connection):
     if not isinstance(connection, dict):
@@ -478,8 +482,18 @@ def network_worker(host, port):
                     except queue.Empty:
                         break
             except queue.Empty:
-                shutdown_event.wait(4.9)
-                continue
+                if not auto_reconnect_enabled():
+                    while not shutdown_event.is_set() and not auto_reconnect_enabled:
+                        try:
+                            new_connection = connection_queue.get(timeout=0.5)
+                            break
+                        except queue.Empty:
+                            continue
+                    else:
+                        continue
+                else:
+                    shutdown_event.wait(4.9)
+                    continue
 
             if shutdown_event.is_set():
                 break
