@@ -15,12 +15,17 @@ DISPLAY_TIMEOUTS = {
 def set_display_power(enabled):
     command = ["wlr-randr", "--output", DISPLAY_OUTPUT, "--on" if enabled else "--off"]
 
-    enviornment = os.environ.copy()
-    enviornment["WAYLAND_DISPLAY"] = "wayland-0"
-    enviornment["XDG_RUNTIME_DIR"] = f"/run/user.{os.getuid()}"
+    environment = os.environ.copy()
+    environment["WAYLAND_DISPLAY"] = "wayland-0"
+    environment["XDG_RUNTIME_DIR"] = f"/run/user.{os.getuid()}"
 
     try:
-        subprocess.run(command, env=enviornment, check=True, capture_output=True, text=True)
+        logging.info(
+            "Display environment: WAYLAND_DISPLAY=%s, XDG_RUNTIME_DIR=%s",
+            environment.get("WAYLAND_DISPLAY"),
+            environment.get("XDG_RUNTIME_DIR")
+        )
+        subprocess.run(command, env=environment, check=True, capture_output=True, text=True)
 
         return True
 
@@ -53,6 +58,8 @@ class DisplayManager:
             if set_display_power(False):
                 self.display_on = False
                 logging.info("Display turned off due to inactivity")
+            else:
+                self.last_activity = time.monotonic()
 
     def handle_activity(self, wake_on_touch):
         self.last_activity = time.monotonic()
