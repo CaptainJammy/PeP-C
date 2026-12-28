@@ -58,7 +58,8 @@ shutdown_event = threading.Event()
 state_lock = threading.Lock()
 
 def auto_reconnect_enabled():
-    return load_settings.get("auto_reconnect", True)
+    settings = load_settings()
+    return settings.get("auto_reconnect", True)
 
 def is_valid_connection(connection):
     if not isinstance(connection, dict):
