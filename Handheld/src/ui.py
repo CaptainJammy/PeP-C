@@ -130,8 +130,10 @@ def run_ui(config):
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if not display_manager.display_on:
-                    display_manager.handle_activity(settings_screen.WAKE_ON_TOUCH)
-                    ignore_touch_release = True
+                    logging.info("Touch detected while display is off")
+                    woke = display_manager.handle_activity(settings_screen.WAKE_ON_TOUCH)
+                    logging.info("Display wake result: %s", woke)
+                    ignore_touch_release = (event.button == 1)
                     continue
                 display_manager.reset_activity()
 
