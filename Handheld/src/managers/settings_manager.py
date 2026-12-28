@@ -1,5 +1,6 @@
 import json
 import logging
+import subprocess
 
 from pathlib import Path
 
@@ -77,3 +78,21 @@ def validate_settings(settings):
                 validated[key] = value
 
     return validated
+
+def set_auto_start(enabled):
+    if not isinstance(enabled, bool):
+        raise ValueError("Auto-start must be a boolean")
+
+    command = "enable" if enabled else "disable"
+
+    try:
+        subprocess.run(["systemctl", "--user", command, "pepc.service"], check=True, capture_output=True, text=True)
+        return True
+
+    except subprocess.CalledProcessError as e:
+        logging.error("Failed to update auto-start: %s", e)
+        return False
+
+    except OSError as e:
+        logging.error("Auto-start command failed: %s")
+        return False

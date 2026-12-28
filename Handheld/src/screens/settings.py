@@ -7,7 +7,7 @@ from src.components.dropdown import draw_dropdown, handle_dropdown_event, OPTION
 from src.assets import load_font
 
 from src.managers.connection_manager import load_connections, set_active_connection
-from src.managers.settings_manager import load_settings, save_settings
+from src.managers.settings_manager import load_settings, save_settings, set_auto_start
 from src.network.worker import connection_queue
 
 BACKGROUND = (10, 15, 61)
@@ -401,7 +401,11 @@ def handle_auto_start_switch(event):
     AUTO_START, clicked = handle_switch_event(event, switch_rect, AUTO_START)
     
     if clicked:
-        AUTO_START_ANIMATION.animate_to(AUTO_START)
+        if not set_auto_start(AUTO_START):
+            AUTO_START = not AUTO_START
+            AUTO_START_ANIMATION.animate_to(AUTO_START)
+            return True
+
         persist_settings()
         return True
 
