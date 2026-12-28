@@ -483,7 +483,7 @@ def network_worker(host, port):
                         break
             except queue.Empty:
                 if not auto_reconnect_enabled():
-                    while not shutdown_event.is_set() and not auto_reconnect_enabled:
+                    while not shutdown_event.is_set() and not auto_reconnect_enabled():
                         try:
                             new_connection = connection_queue.get(timeout=0.5)
                             break
