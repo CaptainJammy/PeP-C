@@ -67,3 +67,24 @@ def test_save_settings_persists_values(tmp_path, monkeypatch):
 
     assert loaded_settings == custom_settings
     assert settings_file.exists()
+
+def test_load_settings_fills_missing_values(tmp_path, monkeypatch):
+    settings_file = tmp_path / "settings.json"
+    monkeypatch.setattr(settings_manager, "SETTINGS_FILE", settings_file)
+
+    partial_settings = {
+        "wake_on_touch": False,
+        "screen_timeout": "10 minutes"
+    }
+
+    with open(settings_file, "w", encoding="utf-8") as file:
+        json.dump(partial_settings, file)
+
+    settings = settings_manager.load_settings()
+
+    assert settings["wake_on_touch"] is False
+    assert settings["screen_timeout"] == "10 minutes"
+
+    for key, default in settings_manager.DEFAULT_SETTINGS.items():
+        if key not in partial_settings:
+            assert settings[key] == default

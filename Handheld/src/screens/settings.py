@@ -7,6 +7,7 @@ from src.components.dropdown import draw_dropdown, handle_dropdown_event, OPTION
 from src.assets import load_font
 
 from src.managers.connection_manager import load_connections, set_active_connection
+from src.managers.settings_manager import load_settings, save_settings
 from src.network.worker import connection_queue
 
 BACKGROUND = (10, 15, 61)
@@ -34,8 +35,9 @@ SCROLL_SPEED = 30
 DRAG_THRESHOLD = 8
 
 SETTINGS_STATE = LauncherState()
+SETTINGS = load_settings()
 
-WAKE_ON_TOUCH = True
+WAKE_ON_TOUCH = SETTINGS["wake_on_touch"]
 WAKE_ON_TOUCH_ANIMATION = SwitchAnimation(WAKE_ON_TOUCH)
 
 SCREEN_TIMEOUT_OPTIONS = [
@@ -45,7 +47,7 @@ SCREEN_TIMEOUT_OPTIONS = [
     "10 minutes", 
     "15 minutes"
 ]
-SCREEN_TIMEOUT = "5 minutes"
+SCREEN_TIMEOUT = SETTINGS["screen_timeout"]
 SCREEN_TIMEOUT_OPEN = False
 
 def is_settings_dropdown_open():
@@ -56,10 +58,10 @@ ACTIVE_CONNECTION = CONNECTIONS["active_connection"]
 CONNECTION_OPTIONS = [connection["pc_name"] for connection in CONNECTIONS["connections"]]
 CONNECTION_OPEN = False
 
-AUTO_RECONNECT = True
+AUTO_RECONNECT = SETTINGS["auto_reconnect"]
 AUTO_RECONNECT_ANIMATION = SwitchAnimation(AUTO_RECONNECT)
 
-AUTO_START = True
+AUTO_START = SETTINGS["auto_start"]
 AUTO_START_ANIMATION = SwitchAnimation(AUTO_START)
 
 DEFAULT_HOME_SCREEN_OPTIONS = [
@@ -68,7 +70,7 @@ DEFAULT_HOME_SCREEN_OPTIONS = [
     "Controls",
     "PC Status"
 ]
-DEFAULT_HOME_SCREEN = "Home"
+DEFAULT_HOME_SCREEN = SETTINGS["default_home_screen"]
 DEFAULT_HOME_SCREEN_OPEN = False
 
 TELEMETRY_REFRESH_OPTIONS = [
@@ -77,10 +79,10 @@ TELEMETRY_REFRESH_OPTIONS = [
     "5 seconds",
     "10 seconds"
 ]
-TELEMETRY_REFRESH_RATE = "5 seconds"
+TELEMETRY_REFRESH_RATE = SETTINGS["telemetry_refresh_rate"]
 TELEMETRY_REFRESH_OPEN = False
 
-KEEP_SCREEN_AWAKE = False
+KEEP_SCREEN_AWAKE = SETTINGS["keep_screen_awake"]
 KEEP_SCREEN_AWAKE_ANIMATION = SwitchAnimation(KEEP_SCREEN_AWAKE)
 
 STARTUP_DELAY_OPTIONS = [
@@ -90,7 +92,7 @@ STARTUP_DELAY_OPTIONS = [
     "15 seconds",
     "30 seconds"
 ]
-STARTUP_DELAY = "None"
+STARTUP_DELAY = SETTINGS["startup_delay"]
 STARTUP_DELAY_OPEN = False
 
 CARD_X = 32
@@ -105,6 +107,20 @@ SECTION_TITLE_X = 56
 SECTION_TITLE_OFFSET_Y = 20
 
 ROW_PADDING = 32
+
+def persist_settings():
+    settings = {
+        "wake_on_touch": WAKE_ON_TOUCH,
+        "screen_timeout": SCREEN_TIMEOUT,
+        "auto_reconnect": AUTO_RECONNECT,
+        "auto_start": AUTO_START,
+        "default_home_screen": DEFAULT_HOME_SCREEN,
+        "telemetry_refresh_rate": TELEMETRY_REFRESH_RATE,
+        "keep_screen_awake": KEEP_SCREEN_AWAKE,
+        "startup_delay": STARTUP_DELAY
+    }
+
+    save_settings(settings)
 
 def get_card_rect(index, state):
     card_positions = [0, DEFAULT_CARD_HEIGHT + CARD_GAP, (DEFAULT_CARD_HEIGHT + CARD_GAP) * 2]
@@ -313,6 +329,7 @@ def handle_settings_switch(event):
 
     if clicked:
         WAKE_ON_TOUCH_ANIMATION.animate_to(WAKE_ON_TOUCH)
+        persist_settings()
         return True
 
     return False
@@ -329,6 +346,9 @@ def handle_settings_dropdown(event):
     was_open = SCREEN_TIMEOUT_OPEN
 
     SCREEN_TIMEOUT, SCREEN_TIMEOUT_OPEN, changed = handle_dropdown_event(event, dropdown_rect, SCREEN_TIMEOUT_OPTIONS, SCREEN_TIMEOUT, SCREEN_TIMEOUT_OPEN)
+
+    if changed:
+        persist_settings()
 
     return clicked_dropdown or was_open != SCREEN_TIMEOUT_OPEN
 
@@ -367,6 +387,7 @@ def handle_autoreconnect_switch(event):
     
     if clicked:
         AUTO_RECONNECT_ANIMATION.animate_to(AUTO_RECONNECT)
+        persist_settings()
         return True
 
     return False
@@ -381,6 +402,7 @@ def handle_auto_start_switch(event):
     
     if clicked:
         AUTO_START_ANIMATION.animate_to(AUTO_START)
+        persist_settings()
         return True
 
     return False
@@ -400,6 +422,7 @@ def handle_home_screen_dropdown(event):
 
     if changed:
         DEFAULT_HOME_SCREEN = selected
+        persist_settings()
 
     return clicked_dropdown or was_open != DEFAULT_HOME_SCREEN_OPEN
 
@@ -418,6 +441,7 @@ def handle_telemetry_refresh_dropdown(event):
 
     if changed:
         TELEMETRY_REFRESH_RATE = selected
+        persist_settings()
 
     return clicked_dropdown or was_open != TELEMETRY_REFRESH_OPEN
 
@@ -431,6 +455,7 @@ def handle_keep_screen_awake_switch(event):
     
     if clicked:
         KEEP_SCREEN_AWAKE_ANIMATION.animate_to(KEEP_SCREEN_AWAKE)
+        persist_settings()
         return True
 
     return False
@@ -450,6 +475,7 @@ def handle_startup_delay_dropdown(event):
 
     if changed:
         STARTUP_DELAY = selected
+        persist_settings()
 
     return clicked_dropdown or was_open != STARTUP_DELAY_OPEN
 
