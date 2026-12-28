@@ -1,0 +1,10 @@
+{
+    "wake_on_touch": true,
+    "screen_timeout": "1 minute",
+    "auto_reconnect": true,
+    "auto_start": true,
+    "default_home_screen": "Home",
+    "telemetry_refresh_rate": "5 seconds",
+    "keep_screen_awake": false,
+    "startup_delay": "None"
+}
