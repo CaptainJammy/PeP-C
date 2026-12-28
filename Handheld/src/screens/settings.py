@@ -401,6 +401,8 @@ def handle_auto_start_switch(event):
     AUTO_START, clicked = handle_switch_event(event, switch_rect, AUTO_START)
     
     if clicked:
+        AUTO_START_ANIMATION.animate_to(AUTO_START)
+        
         if not set_auto_start(AUTO_START):
             AUTO_START = not AUTO_START
             AUTO_START_ANIMATION.animate_to(AUTO_START)
