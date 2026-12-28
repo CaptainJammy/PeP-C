@@ -17,7 +17,7 @@ def set_display_power(enabled):
 
     environment = os.environ.copy()
     environment["WAYLAND_DISPLAY"] = "wayland-0"
-    environment["XDG_RUNTIME_DIR"] = f"/run/user.{os.getuid()}"
+    environment["XDG_RUNTIME_DIR"] = f"/run/user/{os.getuid()}"
 
     try:
         logging.info(
