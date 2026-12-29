@@ -516,8 +516,8 @@ def handle_reset_settings(event):
     STARTUP_DELAY = SETTINGS["startup_delay"]
 
     WAKE_ON_TOUCH_ANIMATION.animate_to(WAKE_ON_TOUCH)
-    AUTO_START.animate_to(AUTO_RECONNECT_ANIMATION)
-    AUTO_START.animate_to(AUTO_START)
+    AUTO_START_ANIMATION.animate_to(AUTO_RECONNECT)
+    AUTO_START_ANIMATION.animate_to(AUTO_START)
     KEEP_SCREEN_AWAKE_ANIMATION.animate_to(KEEP_SCREEN_AWAKE)
 
     logging.info("Settings reset successfully")
