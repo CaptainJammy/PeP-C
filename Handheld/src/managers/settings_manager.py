@@ -68,7 +68,7 @@ def validate_settings(settings):
             if value in ["Never", "1 minute", "5 minutes", "10 minutes", "15 minutes"]:
                 validated[key] = value
         elif key == "default_home_screen":
-            if value in ["Home", "Telemetry", "Controls", "PC Status"]:
+            if value in ["Home", "Telemetry", "Controls", "PC Status", "Settings"]:
                 validated[key] = value
         elif key == "telemetry_refresh_rate":
             if value in ["1 second", "2 seconds", "5 seconds", "10 seconds"]:

@@ -10,6 +10,7 @@ from src.screens.pc_status import draw_pc_status, handle_pc_status_scroll, handl
 from src.screens.settings import draw_settings, handle_settings_scroll, handle_settings_mouse_down, handle_settings_mouse_motion, handle_settings_mouse_up, handle_settings_press, handle_settings_swipe, handle_settings_release, handle_settings_switch, handle_settings_dropdown, is_settings_dropdown_open, handle_connection_dropdown, handle_autoreconnect_switch, handle_auto_start_switch, handle_home_screen_dropdown, handle_telemetry_refresh_dropdown, handle_keep_screen_awake_switch, handle_startup_delay_dropdown, handle_reset_settings, handle_exit
 import src.screens.settings as settings_screen
 from src.managers.display_manager import DisplayManager
+from src.managers.settings_manager import load_settings
 
 SCREENS = {
     "home": draw_home,
@@ -35,7 +36,14 @@ def run_ui(config):
     ignore_touch_release = False
 
     # Home screen vars init
-    current_screen = "home"
+    default_screen = load_settings().get("default_home_screen", "Home")
+    current_screen = {
+        "Home": "home",
+        "Telemetry": "telemetry",
+        "Controls": "controls",
+        "PC Status": "pc_status",
+        "Settings": "settings",
+    }.get(default_screen, "home")
     selected_tab = 0
 
     # Telemetry vars init
