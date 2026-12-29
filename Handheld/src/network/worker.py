@@ -27,6 +27,7 @@ telemetry_status = {
     "network": {},
     "last_updated": None,
     "available": False,
+    "refresh_interval": 5
 }
 
 system_info_status = {
@@ -60,6 +61,19 @@ state_lock = threading.Lock()
 def auto_reconnect_enabled():
     settings = load_settings()
     return settings.get("auto_reconnect", True)
+
+def get_telemetry_refresh_interval():
+    settings = load_settings()
+    refresh_rate = settings.get("telemetry_refresh_rate", "5 seconds")
+
+    refresh_intervals = {
+        "1 second": 1,
+        "2 seconds": 2,
+        "5 seconds": 5,
+        "10 seconds": 10,
+    }
+
+    return refresh_intervals.get(refresh_rate, 5)
 
 def is_valid_connection(connection):
     if not isinstance(connection, dict):
@@ -345,7 +359,7 @@ def network_worker(host, port):
                             logging.warning("Command failed: %s", e)
                             raise
 
-                    if current_time - last_telemetry_request >= 5:
+                    if current_time - last_telemetry_request >= get_telemetry_refresh_interval():
                         last_telemetry_request = current_time
 
                         response = send_request(socket_client, "get_telemetry", timeout=5)

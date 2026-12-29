@@ -94,5 +94,13 @@ def set_auto_start(enabled):
         return False
 
     except OSError as e:
-        logging.error("Auto-start command failed: %s")
+        logging.error("Auto-start command failed: %s", e)
         return False
+
+def reset_settings():
+    if not set_auto_start(DEFAULT_SETTINGS["auto_start"]):
+        return False
+
+    save_settings(DEFAULT_SETTINGS)
+    logging.info("Settings restored to defaults")
+    return True

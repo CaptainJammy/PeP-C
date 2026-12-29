@@ -1,4 +1,5 @@
 import pygame
+import logging
 
 from src.components.header import draw_header
 from src.components.launcher_state import LauncherState
@@ -7,7 +8,7 @@ from src.components.dropdown import draw_dropdown, handle_dropdown_event, OPTION
 from src.assets import load_font
 
 from src.managers.connection_manager import load_connections, set_active_connection
-from src.managers.settings_manager import load_settings, save_settings, set_auto_start
+from src.managers.settings_manager import load_settings, save_settings, set_auto_start, reset_settings
 from src.network.worker import connection_queue
 
 BACKGROUND = (10, 15, 61)
@@ -485,17 +486,42 @@ def handle_startup_delay_dropdown(event):
     return clicked_dropdown or was_open != STARTUP_DELAY_OPEN
 
 def handle_reset_settings(event):
+    global SETTINGS
+    global WAKE_ON_TOUCH, AUTO_RECONNECT, AUTO_START
+    global DEFAULT_HOME_SCREEN, TELEMETRY_REFRESH_RATE
+    global KEEP_SCREEN_AWAKE, SCREEN_TIMEOUT, STARTUP_DELAY
+
     if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
         return False
 
     application_card = get_card_rect(2, SETTINGS_STATE)
     button_rect = get_reset_settings_button_rect(application_card)
 
-    if button_rect.collidepoint(event.pos):
-        print("Reset Settings Clicked")
+    if not button_rect.collidepoint(event.pos):
+        return False
+
+    if not reset_settings():
+        logging.error("Unable to reset settings")
         return True
 
-    return False
+    SETTINGS = load_settings()
+
+    WAKE_ON_TOUCH = SETTINGS["wake_on_touch"]
+    AUTO_RECONNECT = SETTINGS["auto_reconnect"]
+    AUTO_START = SETTINGS["auto_start"]
+    DEFAULT_HOME_SCREEN = SETTINGS["default_home_screen"]
+    TELEMETRY_REFRESH_RATE = SETTINGS["telemetry_refresh_rate"]
+    KEEP_SCREEN_AWAKE = SETTINGS["keep_screen_awake"]
+    SCREEN_TIMEOUT = SETTINGS["screen_timeout"]
+    STARTUP_DELAY = SETTINGS["startup_delay"]
+
+    WAKE_ON_TOUCH_ANIMATION.animate_to(WAKE_ON_TOUCH)
+    AUTO_START.animate_to(AUTO_RECONNECT_ANIMATION)
+    AUTO_START.animate_to(AUTO_START)
+    KEEP_SCREEN_AWAKE_ANIMATION.animate_to(KEEP_SCREEN_AWAKE)
+
+    logging.info("Settings reset successfully")
+    return True
 
 def handle_exit(event):
     if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
