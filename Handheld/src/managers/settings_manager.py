@@ -1,6 +1,7 @@
 import json
 import logging
 import subprocess
+import platform
 
 from pathlib import Path
 
@@ -80,6 +81,9 @@ def validate_settings(settings):
     return validated
 
 def set_auto_start(enabled):
+    if platform.system() != "Linux":
+        logging.warning("Auto-start management is only suppored on Linux")
+
     if not isinstance(enabled, bool):
         raise ValueError("Auto-start must be a boolean")
 

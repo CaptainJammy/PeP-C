@@ -531,7 +531,8 @@ def handle_exit(event):
     button_rect = get_exit_button_rect(application_card)
 
     if button_rect.collidepoint(event.pos):
-        print("Exit PeP-C Clicked")
+        logging.info("Exit PeP-C requested")
+        pygame.event.post(pygame.event.Event(pygame.QUIT))
         return True
 
     return False
