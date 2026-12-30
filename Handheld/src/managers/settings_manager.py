@@ -82,7 +82,7 @@ def validate_settings(settings):
 
 def set_auto_start(enabled):
     if platform.system() != "Linux":
-        logging.warning("Auto-start management is only suppored on Linux")
+        logging.warning("Auto-start management is only supported on Linux")
         return True
 
     if not isinstance(enabled, bool):
