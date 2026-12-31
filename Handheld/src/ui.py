@@ -7,13 +7,17 @@ from src.screens.home import draw_home, handle_home_scroll, handle_home_mouse_do
 from src.screens.telemetry import draw_telemetry, record_cpu_reading
 from src.screens.controls import draw_controls, handle_playback_click, handle_volume_mouse_down, handle_volume_mouse_motion, handle_volume_mouse_up, clear_volume_preview, is_volume_waiting_for_update, reset_volume_waiting_for_update, handle_tab_click, handle_wol_click, handle_sleep_click, handle_restart_click, handle_shutdown_click, get_keyboard_key, handle_key_down, handle_key_up
 from src.screens.pc_status import draw_pc_status, handle_pc_status_scroll, handle_pc_status_mouse_down, handle_pc_status_mouse_motion, handle_pc_status_mouse_up, handle_pc_status_press, handle_pc_status_swipe, handle_pc_status_release
-
+from src.screens.settings import draw_settings, handle_settings_scroll, handle_settings_mouse_down, handle_settings_mouse_motion, handle_settings_mouse_up, handle_settings_press, handle_settings_swipe, handle_settings_release, handle_settings_switch, handle_settings_dropdown, is_settings_dropdown_open, handle_connection_dropdown, handle_autoreconnect_switch, handle_auto_start_switch, handle_home_screen_dropdown, handle_telemetry_refresh_dropdown, handle_keep_screen_awake_switch, handle_startup_delay_dropdown, handle_reset_settings, handle_exit
+import src.screens.settings as settings_screen
+from src.managers.display_manager import DisplayManager
+from src.managers.settings_manager import load_settings
 
 SCREENS = {
     "home": draw_home,
     "telemetry": draw_telemetry,
     "controls": draw_controls,
-    "pc_status": draw_pc_status
+    "pc_status": draw_pc_status,
+    "settings": draw_settings
 }
 
 def init_ui():
@@ -28,9 +32,18 @@ def run_ui(config):
     # UI vars init
     screen = init_ui()
     clock = pygame.time.Clock()
+    display_manager = DisplayManager()
+    ignore_touch_release = False
 
     # Home screen vars init
-    current_screen = "home"
+    default_screen = load_settings().get("default_home_screen", "Home")
+    current_screen = {
+        "Home": "home",
+        "Telemetry": "telemetry",
+        "Controls": "controls",
+        "PC Status": "pc_status",
+        "Settings": "settings",
+    }.get(default_screen, "home")
     selected_tab = 0
 
     # Telemetry vars init
@@ -74,6 +87,7 @@ def run_ui(config):
     running = True
 
     while running:
+        dt = clock.tick(30)
         while True:
             try:
                 message = worker.telemetry_queue.get_nowait()
@@ -114,12 +128,23 @@ def run_ui(config):
                 running = False
 
             elif event.type == pygame.MOUSEWHEEL:
+                display_manager.reset_activity()
                 if current_screen == "home":
                     handle_home_scroll(event)
                 elif current_screen == "pc_status":
                     handle_pc_status_scroll(event)
+                elif current_screen == "settings":
+                    handle_settings_scroll(event)
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
+                if not display_manager.display_on:
+                    logging.info("Touch detected while display is off")
+                    woke = display_manager.handle_activity(settings_screen.WAKE_ON_TOUCH)
+                    logging.info("Display wake result: %s", woke)
+                    ignore_touch_release = (event.button == 1)
+                    continue
+                display_manager.reset_activity()
+
                 if current_screen != "home" and event.button == 1:
                     mouse_x, mouse_y = event.pos
 
@@ -185,6 +210,42 @@ def run_ui(config):
                 elif current_screen == "pc_status":
                     handle_pc_status_mouse_down(event)
                     handle_pc_status_press(event)
+                elif current_screen == "settings":
+                    if event.button == 1:
+                            if handle_startup_delay_dropdown(event):
+                                continue
+
+                            if handle_connection_dropdown(event):
+                                continue
+
+                            if handle_settings_dropdown(event):
+                                continue
+
+                            if handle_home_screen_dropdown(event):
+                                continue
+
+                            if handle_telemetry_refresh_dropdown(event):
+                                continue
+                    if handle_keep_screen_awake_switch(event):
+                        continue
+                    
+                    if handle_auto_start_switch(event):
+                        continue
+                    
+                    if handle_autoreconnect_switch(event):
+                        continue
+                    
+                    if handle_settings_switch(event):
+                        continue
+
+                    if handle_reset_settings(event):
+                        continue
+
+                    if handle_exit(event):
+                        continue
+
+                    handle_settings_mouse_down(event)
+                    handle_settings_press(event)
 
             elif event.type == pygame.MOUSEMOTION:
                 if current_screen == "home":
@@ -194,12 +255,19 @@ def run_ui(config):
                         handle_home_swipe(event)
                 elif current_screen == "controls":
                     handle_volume_mouse_motion(event.pos)
-                    pass
                 elif current_screen == "pc_status":
                     handle_pc_status_mouse_motion(event)
                     handle_pc_status_swipe(event)
+                elif current_screen == "settings":
+                    handle_settings_mouse_motion(event)
+
+                    if not is_settings_dropdown_open():
+                        handle_settings_swipe(event)
 
             elif event.type == pygame.MOUSEBUTTONUP:
+                if ignore_touch_release and event.button == 1:
+                    ignore_touch_release = False
+                    continue
                 if event.button == 1 and active_keyboard_key is not None:
                     handle_key_up(active_keyboard_key)
                     active_keyboard_key = None
@@ -215,6 +283,9 @@ def run_ui(config):
                 elif current_screen == "pc_status":
                     handle_pc_status_mouse_up(event)
                     handle_pc_status_release(event)
+                elif current_screen == "settings":
+                    handle_settings_mouse_up(event)
+                    handle_settings_release(event)
                 continue
 
         # Fade WOL message
@@ -276,6 +347,7 @@ def run_ui(config):
                     if elapsed >= 5000:
                         shutdown_success_time = None
                         shutdown_success = None
+        display_manager.update(settings_screen.SCREEN_TIMEOUT, settings_screen.KEEP_SCREEN_AWAKE)
         if current_screen == "controls" and selected_tab == 2:
             touch.mouse_active.set()
         else:
@@ -292,7 +364,8 @@ def run_ui(config):
             SCREENS[current_screen](screen, connection_status)
         elif current_screen == "pc_status":
             SCREENS[current_screen](screen, connection_status, system_info)
+        elif current_screen == "settings":
+            SCREENS[current_screen](screen, connection_status, dt)
         pygame.display.flip()
-        clock.tick(30)
 
     pygame.quit()
