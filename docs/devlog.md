@@ -318,3 +318,107 @@
 
 ### Next Steps
 - Begin development of the PC Status screen
+
+## 12/25/2026
+
+- Merry Christmas!
+- Began development of the PC Status screen
+- Added persistent connection information using a state manager
+- Added storage of the last conected PC name and connection timestamp
+- Added validation for persisted state values
+- Added recovery from malformed or invalid state files
+- Added timestamped backups of correupted state files before restoring defaults
+- Added round-trip connection latency measurement of the ping request
+- Added independent version information for the handheld and PC Companion
+
+### Today's Tests
+
+- Verified persistant connection information across restarts
+- Tested loading valid saved state
+- Tested recovery from malformed JSON and invalid field types
+- Verified corrupted state backups preserve their original contents
+- Verified latency measurements and their reset post-disconnect
+- Verified PC and handheld version information displays correctly
+
+## 12/26/2026
+
+- Completed PC status screen layout
+- Added Connection, System Information, and PeP-C Companion cards
+- Displayed connection status, PC name, last successful connection, and latency
+- Added OS, processor, graphics, and architechure information
+- Added handheld and PC Companion version information
+- Implemented scrolling and scrollbar interaction
+- Completed the PC Status screen and its connection diagnostics
+
+### Today's Tests
+
+- Verified scrolling and scrollbar interaction
+- Verified system information is displayed correctly
+- Verified connection details and latency presentation
+- Verified the screen handles disconnected states correctly
+
+## 12/27/26
+
+- Began development of the Settings screen
+- Implemented a vertically scrollable settings layout
+- Added Display, Network, and Application sections
+- Created a reusable animated IOS-style switch component
+- Created a dropdown component
+- Added Wake on Touch and Screen Timeout controls
+- Implemented dropdown selection and interaction handling
+- Added scrolling and scrollbar dragging
+
+### Today's Tests
+
+- Verified settings screen rendering and scrolling
+- Tested reusable Switch and Dropdown components
+- Verified dropdown selection and open/close behavior
+
+## 12/28/2026
+
+- Implemented named PC connection profiles
+- Added persistent storage of connection profiles and the active connection
+- Added runtime connection switching into the network worker
+- Added Auto-Reconnect configuration
+- Implemented persistent settings storage with validation and default restoration
+- Added automatic startup configuration through the user-level systemd service
+- Implemented display inactivity timeout and wake-on-touch behavior
+- Added configurable default home screen selection
+- Added configurable telemetry refresh intervals
+- Added configurable startup delay and Keep Screen Awake settings
+- Implemented the Reset Settings action
+
+### Today's Tests
+- Added tests for settings creation, loading, validation, and saving
+- Added tests for connection profile loading, validation, and switching
+- Verified missing settings are populated with defaults
+- Verified invalid settings values are replaced with defaults
+- Tested connection switching and persistance
+- Verified display timeout and wake behavior
+
+## 12/29/2026
+
+- Completed integration of the Settings screen with the handheld application
+- Integrated settings persistance with application startup and runtime behavior
+- Improved automatic startup handling for different OSs
+- Added warnings when automatic startup management is attempted outside of linux
+- Added application exit handling through the Settings screen
+- Corrected the default settings and startup configuration
+
+### Today's Tests
+
+- Verified settings reset restores the configured defaults
+- Tested automatic startup behavior on the Raspberry Pi
+- Verified the application exit action
+- Tested connection management and settings persistance
+- Verified configured startup and telemetry preferences are applied
+
+## 12/30/2026
+
+- Completed the remainging software prototype adjustments
+- Reconfigured the UI to launch in fullscreen mode (after temporary testing removal a while ago)
+- Updated default settings yet again
+- Removed temporary placeholder test applications from forever ago
+- Corrected automatic startup warning behavior
+- Successfully established a working battery-powered prototype configuration with touchscreen functionality!!
+

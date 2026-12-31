@@ -29,8 +29,8 @@ Create five main screens:
 
 - [x] Telemetry
 - [x] Controls
-- [ ] PC Status
-- [ ] Settings
+- [x] PC Status
+- [x] Settings
 - [x] Home
 
 ### 6. Remote Controls
